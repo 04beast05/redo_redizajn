@@ -20,6 +20,8 @@
     "Projects - Agency Redo": "Projekti - Agency Redo",
     "Contact - Agency Redo": "Kontakt - Agency Redo",
 
+    "Agency Redo – marketing and multimedia agency from Osijek, Croatia": "Agency Redo – marketinška i multimedijska agencija iz Osijeka",
+
     /* ---------- header, izbornik, navigacija ---------- */
     "Skip to content": "Preskoči na sadržaj",
     "MENU": "IZBORNIK",
@@ -320,7 +322,12 @@
     addPairs(extraPairs);
     document.documentElement.lang = lang;
     addSwitch();
-    if (lang !== "hr") return;
+    if (lang !== "hr") {
+      // naslov kartice na engleskom (HTML naslov je hrvatski, zbog Googlea)
+      const en = document.querySelector('meta[name="redo:title-en"]');
+      if (en && en.content) document.title = en.content;
+      return;
+    }
     const t = tr(document.title);
     if (t) document.title = t;
     translateTree(document.body);

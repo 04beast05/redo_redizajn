@@ -323,7 +323,31 @@
   }
 
   /* ---------- spremište (Storage) ---------- */
+  // velike fotografije (npr. 6000×4000 s fotoaparata) se prije učitavanja smanje
+  // na najviše 2000 px i spreme kao WebP – stranica je puno brža (i bolja za Google).
+  // GIF-ovi, videi i manje slike ostaju kakvi jesu.
+  const MAX_SIDE = 2000;
+  async function shrinkImage(file) {
+    if (!/^image\/(jpeg|png|webp)$/i.test(file.type || "")) return file;
+    try {
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+      if (k === 1 && file.size < 900 * 1024) { bmp.close && bmp.close(); return file; }
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      bmp.close && bmp.close();
+      let blob = await new Promise((res) => c.toBlob(res, "image/webp", 0.82));
+      // stariji Safari ne zna WebP – onda JPEG (osim za PNG s prozirnošću)
+      if (blob && blob.type !== "image/webp") blob = /png/i.test(file.type) ? null : await new Promise((res) => c.toBlob(res, "image/jpeg", 0.85));
+      if (!blob || blob.size >= file.size) return file;
+      const ext = blob.type === "image/webp" ? ".webp" : ".jpg";
+      return new File([blob], file.name.replace(/\.[^.]+$/, "") + ext, { type: blob.type });
+    } catch (e) { return file; }
+  }
+
   async function upload(file, folder) {
+    file = await shrinkImage(file);
     const safe = file.name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9.]+/g, "-");
     const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safe}`;
     const { error } = await sb.storage.from(BUCKET).upload(path, file, {

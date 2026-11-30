@@ -73,7 +73,8 @@
       } else {
         // video je spreman čim ima prvi kadar (loadeddata) – ne čeka se cijeli video
         el.preload = "auto";
-        if (el.readyState >= 2) mark(el);
+        // spreman ili se već ne može učitati (npr. datoteka ne postoji) – ne čekaj
+        if (el.readyState >= 2 || el.error || el.networkState === 3) mark(el);
         else {
           ["loadeddata", "canplay", "error", "stalled"].forEach((ev) => el.addEventListener(ev, () => mark(el), { once: true }));
           const p = el.play && el.play();

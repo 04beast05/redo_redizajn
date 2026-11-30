@@ -26,14 +26,14 @@
 
   // slike u 3D prstenu izbornika – iste na svim stranicama.
   // Prazni blokovi prstena (bez <img>) se popune ovim slikama redom.
-  // Za promjenu slika samo zamijeni nazive ispod (slike su u mapi slike/).
+  // Za promjenu slika samo zamijeni nazive ispod (manje, brže verzije slika su u mapi slike/web/).
   const RING_IMAGES = [
-    "slike/_DSC3682.webp",
-    "slike/_DSC4766.webp",
-    "slike/_DSC4273.webp",
-    "slike/_DSC4359.webp",
-    "slike/_DSC6751.webp",
-    "slike/0-1-62.webp"
+    "slike/web/_DSC3682.webp",
+    "slike/web/_DSC4766.webp",
+    "slike/web/_DSC4273.webp",
+    "slike/web/_DSC4359.webp",
+    "slike/web/_DSC6751.webp",
+    "slike/web/0-1-62.webp"
   ];
   function fillRing() {
     const panels = Array.from(document.querySelectorAll("#ring .ring-panel"));
