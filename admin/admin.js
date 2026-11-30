@@ -158,24 +158,30 @@
       ],
       "clients_title": "Our clients",
       "clients": [
-        "HUBLOT",
-        "JAEGER-LECOULTRE",
-        "UNITED NATIONS",
-        "PORTAIL DES NATIONS",
-        "MB&F",
-        "PATEK PHILIPPE",
-        "VACHERON CONSTANTIN",
-        "CHOPARD",
-        "GIRARD-PERREGAUX",
-        "EBEL",
-        "CONCORD",
-        "SARTORO",
-        "NESCENS",
-        "LA RESERVE",
-        "BONGENIE",
-        "PICTET",
-        "CAILLER",
-        "MEDICXI"
+        "VINUM ACADEMICUM",
+        "UNIOS",
+        "EN PRIMEUR 26'",
+        "WINEOS",
+        "FUTURRA",
+        "PIVNICA BROKO",
+        "MAMMA MIA LA PASTA",
+        "THERA FIREPLACES",
+        "DUBIOZA RENT A BAR",
+        "BOOM BURGERS & BBQ",
+        "ROOTOOS INC.",
+        "OMEGA CONCEPT BAR",
+        "LIROS RENT A BOAT",
+        "KAMELEON SECURITY",
+        "MIX AUTO",
+        "KONCERT PRODUKCIJA",
+        "SOBA 23",
+        "PAINTBALL RANCH",
+        "PARTY HOUSE RANCH D.O.O.",
+        "MALI PODROOM",
+        "RING ROOM",
+        "GRAFOS",
+        "INHOF D.O.O.",
+        "TOMICA ĐUKIĆ"
       ]
     },
     "home": {
@@ -384,10 +390,19 @@
      ========================================================= */
   const views = {};
   let current = "projects";
+  // nespremljene promjene (About, Services, Postavke, tekst naslovnice)
+  let unsaved = false;
+  const GUARDED = ["about", "services", "settings", "home"];
+  const markUnsaved = () => { if (GUARDED.includes(current)) unsaved = true; };
+  view.addEventListener("input", (e) => { if (e.target.type !== "file") markUnsaved(); });
+  view.addEventListener("change", (e) => { if (e.target.tagName === "SELECT") markUnsaved(); });
+  window.addEventListener("beforeunload", (e) => { if (unsaved) { e.preventDefault(); e.returnValue = ""; } });
   document.querySelectorAll("#side-nav button").forEach((b) => b.addEventListener("click", () => go(b.dataset.tab)));
 
   async function go(tab) {
     if (!views[tab]) tab = "projects";
+    if (unsaved && !confirm("Imaš nespremljene promjene na ovoj stranici. Otići bez spremanja?")) return;
+    unsaved = false;
     current = tab;
     history.replaceState(null, "", "#" + tab);
     document.querySelectorAll("#side-nav button").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === tab));
@@ -513,7 +528,10 @@
       } finally { saving = false; }
     }
     async function close() {
-      if (id && dirty) { await save(); }
+      if (id && dirty) {
+        const ok = await save();
+        if (ok === false && !confirm("Promjene se nisu spremile. Zatvoriti svejedno?")) return;
+      }
       if (!id && (dirty || uploaded.length)) {
         if (!confirm("Projekt nije spremljen. Zatvoriti bez spremanja?")) return;
         await removeFiles(uploaded);
@@ -821,6 +839,7 @@
       cat.value = v.category_slug || "";
       const saveRow = async (patch) => {
         await q(sb.from("home_videos").upsert(Object.assign({ slot, video_url: v.video_url, title: title.value.trim(), category_slug: cat.value }, patch)));
+        unsaved = false;
       };
       vbox.appendChild(h("div", { class: "box", style: "margin:0" },
         h("h2", { text: SLOT_NAMES[slot] }),
@@ -950,14 +969,14 @@
         h("div", { class: "rep-head" },
           h("span", { text: `${label} ${i + 1}` }),
           h("div", { class: "rep-btns" },
-            h("button", { class: "btn btn-sm", type: "button", text: "↑", title: "Gore", onclick: () => { if (i > 0) { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; rerender(); } } }),
-            h("button", { class: "btn btn-sm", type: "button", text: "↓", title: "Dolje", onclick: () => { if (i < arr.length - 1) { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; rerender(); } } }),
-            h("button", { class: "btn btn-sm btn-danger", type: "button", text: "Ukloni", onclick: () => { if (confirm("Ukloniti?")) { arr.splice(i, 1); rerender(); } } })
+            h("button", { class: "btn btn-sm", type: "button", text: "↑", title: "Gore", onclick: () => { if (i > 0) { [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; markUnsaved(); rerender(); } } }),
+            h("button", { class: "btn btn-sm", type: "button", text: "↓", title: "Dolje", onclick: () => { if (i < arr.length - 1) { [arr[i + 1], arr[i]] = [arr[i], arr[i + 1]]; markUnsaved(); rerender(); } } }),
+            h("button", { class: "btn btn-sm btn-danger", type: "button", text: "Ukloni", onclick: () => { if (confirm("Ukloniti?")) { arr.splice(i, 1); markUnsaved(); rerender(); } } })
           )
         ),
         renderItem(item, i)
       )),
-      h("button", { class: "btn btn-sm", type: "button", style: "align-self:flex-start", text: "+ Dodaj", onclick: () => { arr.push(makeNew()); rerender(); } })
+      h("button", { class: "btn btn-sm", type: "button", style: "align-self:flex-start", text: "+ Dodaj", onclick: () => { arr.push(makeNew()); markUnsaved(); rerender(); } })
     );
   }
   const txtInput = (obj, key, ph) => { const i = h("input", { type: "text", value: obj[key] || "", placeholder: ph || "" }); i.addEventListener("input", () => { obj[key] = i.value; }); return i; };
@@ -969,6 +988,7 @@
   }
   async function savePage(key, data) {
     await q(sb.from("page_content").upsert({ key, data, updated_at: new Date().toISOString() }));
+    if (key !== "translations") unsaved = false;
   }
 
   /* =========================================================
@@ -987,10 +1007,10 @@
         h("div", { class: "media-actions" },
           filePicker({ label: st.video_url ? "Zamijeni video" : "Učitaj video", accept: "video/*,image/*" }, async ([f]) => {
             const b = busy("Učitavam…");
-            try { const url = await upload(f, "about"); if (st.video_url) toDelete.push(st.video_url); st.video_url = url; render(); }
+            try { const url = await upload(f, "about"); if (st.video_url) toDelete.push(st.video_url); st.video_url = url; markUnsaved(); render(); toast("Video učitan – klikni „Spremi About”."); }
             catch (e) { toast("Greška: " + errText(e), true); } finally { b.done(); }
           }),
-          st.video_url ? h("button", { class: "btn btn-sm btn-danger", type: "button", text: "Ukloni", onclick: () => { toDelete.push(st.video_url); st.video_url = ""; render(); } }) : null
+          st.video_url ? h("button", { class: "btn btn-sm btn-danger", type: "button", text: "Ukloni", onclick: () => { toDelete.push(st.video_url); st.video_url = ""; markUnsaved(); render(); } }) : null
         )
       );
       view.append(
@@ -1124,6 +1144,127 @@
       try { await savePage("settings", st); toast("Postavke spremljene."); }
       catch (e) { toast("Greška: " + errText(e), true); } finally { b.done(); }
     }
+  };
+
+  /* =========================================================
+     PRIJEVODI – hrvatska verzija svih tekstova (gumb HR / EN na stranici)
+     Engleski je izvorni tekst. Prazno polje = koristi ugrađeni prijevod
+     (ako postoji) ili ostaje engleski.
+     ========================================================= */
+  views.translations = async function () {
+    const I = window.REDO_I18N || { DICT: {}, normLines: (x) => String(x).trim() };
+    const norm = I.normLines;
+    const builtIn = new Map(Object.keys(I.DICT).map((k) => [norm(k).toLowerCase(), I.DICT[k]]));
+
+    const [trRow, pages, cats, projects, vids] = await Promise.all([
+      q(sb.from("page_content").select("data").eq("key", "translations")),
+      q(sb.from("page_content").select("key,data")),
+      q(sb.from("categories").select("name").order("sort")),
+      q(sb.from("projects").select("title,subtitle,client,location,description,goal").order("sort")),
+      q(sb.from("home_videos").select("title").order("slot"))
+    ]);
+    const pairs = Object.assign({}, (trRow[0] && trRow[0].data && trRow[0].data.pairs) || {});
+
+    // skupi sve tekstove (grupirano po mjestu gdje se pojavljuju)
+    const SKIP_KEY = /(url|link|slug|^id$|email|phone|instagram|created|sort|year|video|cover|gallery|website|columns|^clients?$)/i;
+    const groups = [];
+    const seen = new Set();
+    function group(name) { const g = { name, items: [] }; groups.push(g); return g; }
+    function add(g, str) {
+      if (typeof str !== "string") return;
+      const en = norm(str);
+      if (!en || !/[A-Za-z]/.test(en) || /^https?:\/\//i.test(en)) return;
+      const k = en.toLowerCase();
+      if (seen.has(k)) return;
+      seen.add(k);
+      g.items.push(en);
+    }
+    function walk(g, v, key) {
+      if (key && SKIP_KEY.test(key)) return;
+      if (typeof v === "string") add(g, v);
+      else if (Array.isArray(v)) v.forEach((x) => walk(g, x));
+      else if (v && typeof v === "object") Object.keys(v).forEach((k) => walk(g, v[k], k));
+    }
+    const pageData = (key) => { const r = pages.find((p) => p.key === key); return r && r.data && Object.keys(r.data).length ? r.data : DEFAULTS[key]; };
+    [["home", "Naslovnica"], ["about", "About"], ["services", "Services"], ["settings", "Postavke (footer, kontakt, cookie)"]]
+      .forEach(([k, n]) => walk(group(n), pageData(k)));
+    const gc = group("Kategorije i videi na naslovnici");
+    cats.forEach((c) => add(gc, c.name));
+    vids.forEach((v) => add(gc, v.title));
+    projects.forEach((p) => walk(group("Projekt: " + (p.title || "bez naslova")), p));
+    const gs = group("Ostali tekstovi stranice (izbornik, footer, forma…)");
+    Object.keys(I.DICT).forEach((k) => add(gs, k));
+    Object.keys(pairs).forEach((k) => add(gs, k));
+
+    // ---------- spremanje (automatski) ----------
+    let timer = null;
+    const status = h("span", { class: "hint", style: "margin:0" });
+    function clean() {
+      const out = {};
+      Object.keys(pairs).forEach((k) => { if (pairs[k] && pairs[k].trim()) out[k] = pairs[k]; });
+      return out;
+    }
+    async function save() {
+      clearTimeout(timer);
+      status.textContent = "Spremam…";
+      try { await savePage("translations", { pairs: clean() }); status.textContent = "Spremljeno ✓"; }
+      catch (e) { status.textContent = ""; toast("Greška: " + errText(e), true); }
+    }
+    const changed = () => { status.textContent = "Promjene…"; clearTimeout(timer); timer = setTimeout(save, 1000); };
+
+    // ---------- prikaz ----------
+    const search = h("input", { type: "text", placeholder: "Traži tekst…" });
+    const onlyMissing = h("input", { type: "checkbox" });
+    const list = h("div");
+    const isDone = (en) => !!((pairs[en] && pairs[en].trim()) || builtIn.has(en.toLowerCase()));
+
+    function row(en) {
+      const lines = en.split("\n").length;
+      const def = builtIn.get(en.toLowerCase()) || "";
+      const t = h("textarea", {
+        rows: Math.max(1, Math.min(8, lines + (en.length > 90 ? 1 : 0))),
+        value: pairs[en] || "",
+        placeholder: def ? def : "Hrvatski prijevod…",
+        style: "min-height:0"
+      });
+      t.addEventListener("input", () => { pairs[en] = t.value; changed(); });
+      return h("div", { class: "tr-row" },
+        h("div", { class: "tr-en", text: en }),
+        h("label", null, def ? "HR (prazno = ugrađeni prijevod)" : "HR", t));
+    }
+    function render() {
+      const qy = search.value.trim().toLowerCase();
+      list.textContent = "";
+      let total = 0;
+      groups.forEach((g) => {
+        const items = g.items.filter((en) =>
+          (!qy || en.toLowerCase().includes(qy) || (pairs[en] || "").toLowerCase().includes(qy)) &&
+          (!onlyMissing.checked || !isDone(en)));
+        if (!items.length) return;
+        total += items.length;
+        list.appendChild(h("div", { class: "box stack" }, h("h2", { text: g.name }), items.map(row)));
+      });
+      if (!total) list.appendChild(h("p", { class: "empty", text: onlyMissing.checked ? "Sve je prevedeno." : "Nema rezultata." }));
+    }
+    search.addEventListener("input", render);
+    onlyMissing.addEventListener("change", render);
+
+    view.textContent = "";
+    view.append(
+      h("div", { class: "view-head" }, h("h1", { text: "Prijevodi" }),
+        h("div", { class: "tools" }, status, h("button", { class: "btn btn-primary", text: "Spremi", onclick: save }))),
+      h("div", { class: "box stack" },
+        h("p", { class: "hint", style: "margin:0;font-size:14px" },
+          "Lijevo je engleski tekst sa stranice, desno upiši hrvatski. Posjetitelj bira jezik gumbom HR / EN u gornjem desnom kutu. " +
+          "Ako je polje prazno, koristi se ugrađeni prijevod (sivi tekst u polju), a ako ni njega nema, ostaje engleski. " +
+          "Kad promijeniš engleski tekst u nekom drugom tabu, ovdje se pojavi kao novi red. Sprema se automatski."),
+        h("div", { class: "row" },
+          h("label", null, "Traži", search),
+          h("label", { class: "switch", style: "align-self:end" }, onlyMissing, h("span", { class: "track" }), "Samo neprevedeno"))
+      ),
+      list
+    );
+    render();
   };
 
   /* =========================================================

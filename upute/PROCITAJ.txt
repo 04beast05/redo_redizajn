@@ -122,3 +122,22 @@ Izbornik: 3D prsten projekata; slova izbornika mijenjaju boju i dobiju
   stakleni rub kad prsten prođe iza njih.
 Zajedničko: cookie obavijest, fade prijelaz između stranica, "scramble" slova na
   linkovima, fiksna navigacija About | Services | Contact na podstranicama.
+
+
+=========================================================
+DODATAK (studeni 2026.)
+=========================================================
+1) KONTAKT FORMA BEZ EDGE FUNKCIJE
+   Forma sad sprema poruku izravno u bazu, pa ne treba Edge funkcija ni Resend.
+   Jednom pokreni supabase/fix-contact-form.sql (Supabase → SQL Editor → Run).
+   Poruke vidiš u adminu → Poruke.
+   (Ako kasnije postaviš Edge funkciju "contact" s Resendom, forma prvo
+    pokuša nju – tada stiže i mail.)
+
+2) PRIJEVOD HR / EN
+   Stranica je na hrvatskom, gumb HR / EN je gore desno.
+   Prijevode mijenjaš u adminu → Prijevodi.
+
+3) SIGURNOST
+   U Supabaseu → Authentication → Sign In / Providers isključi
+   "Allow new users to sign up", da se nitko drugi ne može registrirati.

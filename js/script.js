@@ -255,8 +255,12 @@
       const nw = m.naturalWidth || m.videoWidth, nh = m.naturalHeight || m.videoHeight;
       if (nw && nh) { it.ratio = nw / nh; sizeWheelItem(it); }
     };
+    // slika koje nema (npr. krivo ime datoteke) – sakrij blok umjesto "slomljene" ikone
+    const dead = () => { it.dead = true; it.fig.style.display = "none"; };
     if (m.tagName === "IMG") {
-      if (m.complete) apply(); else m.addEventListener("load", apply, { once: true });
+      if (m.complete && m.naturalWidth) apply();
+      else if (m.complete) dead();
+      else { m.addEventListener("load", apply, { once: true }); m.addEventListener("error", dead, { once: true }); }
     } else {
       if (m.readyState >= 1) apply(); else m.addEventListener("loadedmetadata", apply, { once: true });
     }
@@ -290,6 +294,7 @@
 
     for (let i = 0; i < N; i++) {
       const it = items[i];
+      if (it.dead) continue;
       const pos = ((i * STEP + wheelPhase) % SPAN + SPAN) % SPAN; // 0..SPAN
       const a = START - pos;
       const d = Math.abs(a - PEAK);
@@ -307,6 +312,20 @@
     }
   }
 
+  // razbije redak u <span class="word"> (kao tekst, ne HTML – sigurno za tekst iz admina)
+  function splitWords(line) {
+    const words = line.textContent.trim().split(/\s+/).filter(Boolean);
+    line.textContent = "";
+    line.setAttribute("data-no-i18n", ""); // već preveden – ne prevodi pojedine riječi
+    return words.map((w) => {
+      const sp = document.createElement("span");
+      sp.className = "word";
+      sp.textContent = w;
+      line.appendChild(sp);
+      return sp;
+    });
+  }
+
   /* =========================================================
      SPLIT TEXT – riječi se razmiču pa skupljaju pri skrolanju
      ========================================================= */
@@ -315,9 +334,7 @@
     const spread = parseFloat(el.dataset.spread || 1);
     const data = [];
     lines.forEach((line, L) => {
-      const words = line.textContent.trim().split(/\s+/);
-      line.innerHTML = words.map((w) => `<span class="word">${w}</span>`).join("");
-      const spans = $$(".word", line);
+      const spans = splitWords(line);
       const m = spans.length;
       const f = lines.length > 1 ? L / (lines.length - 1) : 1;
       spans.forEach((sp, i) => {
@@ -504,9 +521,7 @@
   if (aboutHero) {
     let w = 0;
     $$(".flex-line", aboutHero).forEach((line) => {
-      const words = line.textContent.trim().split(/\s+/);
-      line.innerHTML = words.map((x) => `<span class="word">${x}</span>`).join("");
-      $$(".word", line).forEach((sp) => { sp.style.transitionDelay = (0.15 + w++ * 0.03) + "s"; });
+      splitWords(line).forEach((sp) => { sp.style.transitionDelay = (0.15 + w++ * 0.03) + "s"; });
     });
     setTimeout(() => aboutHero.classList.add("is-in"), 250);
   }
@@ -725,6 +740,7 @@
   const projectTabs = $$(".project-tabs .tab-link");
   const projectSections = $$(".project-category");
   function updateProjectTabs() {
+    if (!projectSections.length) return;
     let current = projectSections[0];
     projectSections.forEach((s) => {
       if (s.getBoundingClientRect().top < vh * 0.45) current = s;
@@ -778,14 +794,33 @@
       btn.disabled = true;
       setStatus("Sending…", "");
       try {
-        const url = cfg.supabaseUrl.replace(/\/+$/, "") + "/functions/v1/" + (cfg.contactFunction || "contact");
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", apikey: cfg.supabaseKey },
-          body: JSON.stringify(data)
-        });
-        const out = await res.json().catch(() => ({}));
-        if (!res.ok || !out.ok) throw new Error(out.error || "Error " + res.status);
+        if (data.website) { form.reset(); setStatus("Thank you! We'll get back to you soon.", "ok"); return; } // bot
+        const base = cfg.supabaseUrl.replace(/\/+$/, "");
+        const row = {
+          name: data.name.trim().slice(0, 120), email: data.email.trim().slice(0, 160),
+          phone: (data.phone || "").trim().slice(0, 40), service: (data.service || "").slice(0, 120),
+          message: (data.message || "").trim().slice(0, 4000)
+        };
+        let sent = false;
+        // 1) Edge funkcija (ako je postavljena – može slati i mail preko Resenda)
+        try {
+          const res = await fetch(base + "/functions/v1/" + (cfg.contactFunction || "contact"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: cfg.supabaseKey },
+            body: JSON.stringify(row)
+          });
+          const out = await res.json().catch(() => ({}));
+          sent = res.ok && out.ok;
+        } catch (e1) { /* funkcija nije postavljena – ide izravno u bazu */ }
+        // 2) izravno u tablicu contact_messages (radi i bez Edge funkcije)
+        if (!sent) {
+          const res = await fetch(base + "/rest/v1/contact_messages", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", apikey: cfg.supabaseKey, Prefer: "return=minimal" },
+            body: JSON.stringify(row)
+          });
+          if (!res.ok) throw new Error("Error " + res.status);
+        }
         form.reset();
         $$(".field", form).forEach((f) => f.classList.remove("has-value"));
         setStatus("Thank you! We'll get back to you soon.", "ok");
@@ -830,7 +865,10 @@
     });
   });
   window.addEventListener("pageshow", (e) => {
-    if (e.persisted) document.body.classList.remove("is-leaving-page");
+    if (e.persisted) {
+      document.body.classList.remove("is-leaving-page");
+      if (menuOpen) setMenu(false);
+    }
   });
 
   /* =========================================================
@@ -860,7 +898,10 @@
     requestAnimationFrame(frame);
   }
 
-  function onResize() {
+  function onResize(e) {
+    // na mobitelu se pri skrolanju skriva/pokazuje traka preglednika (mijenja se
+    // samo visina) – tada ne preračunavaj raspored, inače slike "skaču"
+    if (e && window.innerWidth === vw && isMobile() && Math.abs(window.innerHeight - vh) < 160) return;
     vw = window.innerWidth;
     vh = window.innerHeight;
     if (wheelSection) layoutWheel();

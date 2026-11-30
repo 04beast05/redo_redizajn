@@ -1,0 +1,341 @@
+/* =========================================================
+   AGENCY REDO – prijevod HR / EN
+   - gumb "HR / EN" se sam doda u header svake stranice
+   - glavni jezik je HRVATSKI, EN je na klik
+   - odabrani jezik se pamti (localStorage)
+   - tekstovi se prevode prema rječniku ispod (DICT)
+     + prijevodima iz admin panela (tab "Prijevodi")
+   Engleski je izvorni jezik stranice – rječnik je EN → HR.
+   Ključevi se uspoređuju bez obzira na velika/mala slova.
+   Za naslove u više redova ključ ima "\n" (isto kao u adminu).
+   ========================================================= */
+(function () {
+  "use strict";
+
+  const DICT = {
+    /* ---------- naslovi kartica preglednika ---------- */
+    "Home - Agency Redo": "Početna - Agency Redo",
+    "About - Agency Redo": "O nama - Agency Redo",
+    "Services - Agency Redo": "Usluge - Agency Redo",
+    "Projects - Agency Redo": "Projekti - Agency Redo",
+    "Contact - Agency Redo": "Kontakt - Agency Redo",
+
+    /* ---------- header, izbornik, navigacija ---------- */
+    "Skip to content": "Preskoči na sadržaj",
+    "MENU": "IZBORNIK",
+    "CLOSE": "ZATVORI",
+    "About": "O nama",
+    "Services": "Usluge",
+    "Contact": "Kontakt",
+    "Projects": "Projekti",
+    "Main": "Glavni izbornik",
+    "About / Services / Contact": "O nama / Usluge / Kontakt",
+    "Sound": "Zvuk",
+    "Pause": "Pauza",
+
+    /* ---------- kategorije ---------- */
+    "Advertising": "Oglašavanje",
+    "Cinema": "Film",
+    "Experience design": "Dizajn iskustava",
+    "Social media": "Društvene mreže",
+    "Software development": "Razvoj softvera",
+    "Discover all the projects": "Pogledaj sve projekte",
+    "Kategorije projekata": "Kategorije projekata",
+
+    /* ---------- naslovnica ---------- */
+    "Bringing together": "Okupljamo",
+    "the best talents from each industry,": "najbolje talente iz svake branše",
+    "we believe creativity is more": "i vjerujemo da je kreativnost više",
+    "than expression. It’s a force": "od izražavanja. To je sila",
+    "than expression. It's a force": "od izražavanja. To je sila",
+    "that has meaningful resonance.": "koja ostavlja snažan trag.",
+
+    /* ---------- footer ---------- */
+    "Address": "Adresa",
+    "Phone": "Telefon",
+    "Email": "E-mail",
+    "Pages": "Stranice",
+    "Follow": "Prati nas",
+    "Footer": "Podnožje",
+    "Hrvatska": "Hrvatska",
+    "Agency Redo. All rights reserved.": "Agency Redo. Sva prava pridržana.",
+    "Terms & Conditions": "Uvjeti korištenja",
+
+    /* ---------- kolačići ---------- */
+    "Cookies": "Kolačići",
+    "This website uses cookies. By continuing to browse, you accept the use of cookies.":
+      "Ova stranica koristi kolačiće. Nastavkom pregledavanja prihvaćate njihovu upotrebu.",
+    "Decline": "Odbij",
+    "Accept": "Prihvati",
+
+    /* ---------- About ---------- */
+    "Based in Osijek, Croatia,": "Sa sjedištem u Osijeku,",
+    "Agency Redo is a team of people from": "Agency Redo je tim ljudi iz",
+    "marketing, production, software and PR": "marketinga, produkcije, softvera i PR-a",
+    "combining all in one agency": "koji spaja sve u jednoj agenciji",
+    "delivering results to over 20+ clients a month.": "i donosi rezultate za više od 20 klijenata mjesečno.",
+    "Let's create something big, together!": "Stvorimo nešto veliko, zajedno!",
+    "Let’s create something big, together!": "Stvorimo nešto veliko, zajedno!",
+    "Powered by an in-house collective of 5 talents, a trusted regional network of creatives,\nand a deep sense of co-creation, we deliver strategic clarity, cultural relevance,\nand craft excellence to those willing to make a difference.":
+      "Uz vlastiti tim od 5 talenata, pouzdanu regionalnu mrežu kreativaca\ni snažan osjećaj za zajedničko stvaranje, donosimo stratešku jasnoću, kulturnu relevantnost\ni vrhunsku izvedbu svima koji žele napraviti razliku.",
+    "Our guiding principles": "Naša načela",
+    "Authentic\ncommitment": "Iskrena\npredanost",
+    "We take on projects we believe in. Passion, purpose, and impact guide everything we do.":
+      "Prihvaćamo projekte u koje vjerujemo. Strast, svrha i utjecaj vode sve što radimo.",
+    "Reliability &\ntransparency": "Pouzdanost\ni transparentnost",
+    "We define objectives, scope, budget, and timing upfront. From the first presentation you see the full picture, creative and production together, ensuring serenity and trust throughout the whole process.":
+      "Ciljeve, opseg, budžet i rokove definiramo unaprijed. Već od prve prezentacije vidite cijelu sliku, kreativu i produkciju zajedno, što donosi mir i povjerenje kroz cijeli proces.",
+    "Flexibility\n& agility": "Fleksibilnost\ni okretnost",
+    "We plug in exactly where you need us, from full campaigns support (strategy to final delivery), to standalone creative, production or post-production.":
+      "Uključujemo se točno tamo gdje nas trebate, od podrške cijeloj kampanji (od strategije do isporuke) do samostalne kreative, produkcije ili postprodukcije.",
+    "Tailor-made\nteams": "Timovi\npo mjeri",
+    "We curate the right talents for their fit with your project’s DNA ensuring relevance and outstanding craft.":
+      "Biramo prave talente prema DNK vašeg projekta, što jamči relevantnost i vrhunsku izvedbu.",
+    "We curate the right talents for their fit with your project's DNA ensuring relevance and outstanding craft.":
+      "Biramo prave talente prema DNK vašeg projekta, što jamči relevantnost i vrhunsku izvedbu.",
+    "Co-creation\nat every step": "Zajedničko stvaranje\nu svakom koraku",
+    "We shape every project together, from briefing to delivery. You collaborate directly with our experts at our studio, fostering collaboration, agility, and efficiency.":
+      "Svaki projekt oblikujemo zajedno, od briefa do isporuke. Surađujete izravno s našim stručnjacima u našem studiju, što potiče suradnju, okretnost i učinkovitost.",
+    "Proximity": "Blizina",
+    "We are in the heart of Osijek so we can truly understand your world and your needs, delivering relevant work powered by our expertise, blending local insight with global experience.":
+      "Nalazimo se u srcu Osijeka pa zaista razumijemo vaš svijet i vaše potrebe. Donosimo relevantan rad temeljen na našem znanju, spajajući lokalni uvid i globalno iskustvo.",
+
+    /* ---------- Services ---------- */
+    "Advertising & Experience design services": "Usluge oglašavanja i dizajna iskustava",
+    "Client\nPartnership": "Partnerstvo\ns klijentom",
+    "Creative\nStrategy": "Kreativna\nstrategija",
+    "Brand identity\n& Design": "Identitet brenda\ni dizajn",
+    "Experience design\n& Innovation": "Dizajn iskustava\ni inovacije",
+    "Production": "Produkcija",
+    "Post\nProduction": "Post-\nprodukcija",
+    "Brief development": "Razrada briefa",
+    "Budget & timeline supervision": "Nadzor budžeta i rokova",
+    "Cross-team coordination": "Koordinacija timova",
+    "Ongoing client support": "Stalna podrška klijentu",
+    "Creative strategy & direction": "Kreativna strategija i režija",
+    "Communication & content strategy": "Strategija komunikacije i sadržaja",
+    "360° campaigns & comms plans": "360° kampanje i komunikacijski planovi",
+    "Brand activations": "Aktivacije brenda",
+    "Partnerships & brand collaborations": "Partnerstva i suradnje brendova",
+    "Brand positioning": "Pozicioniranje brenda",
+    "Brand platform": "Platforma brenda",
+    "Visual identity": "Vizualni identitet",
+    "Tone of voice": "Ton komunikacije",
+    "Brand architecture & naming": "Arhitektura brenda i imenovanje",
+    "Scenography": "Scenografija",
+    "Immersive installations (VR, AR, spatial audio)": "Imerzivne instalacije (VR, AR, prostorni zvuk)",
+    "Experiential events": "Doživljajni događaji",
+    "Interactive content": "Interaktivni sadržaj",
+    "Stage design": "Dizajn pozornice",
+    "Movie set design": "Dizajn filmskog seta",
+    "Technical direction & deployment": "Tehničko vodstvo i postavljanje",
+    "Photos & videos": "Fotografije i videi",
+    "2D/3D animation": "2D/3D animacija",
+    "Talent curation & casting": "Odabir talenata i casting",
+    "Set design, art direction, props, styling, HMC": "Scenografija, umjetničko vodstvo, rekviziti, styling, frizura i šminka",
+    "Production management & logistics": "Vođenje produkcije i logistika",
+    "Video editing": "Montaža videa",
+    "Color grading": "Korekcija boja",
+    "VFX & CGI": "VFX i CGI",
+    "Sound design": "Dizajn zvuka",
+    "Original music composition": "Skladanje originalne glazbe",
+    "Voice-over recording & direction": "Snimanje i režija voice-overa",
+    "Audio mix & mastering": "Miks i mastering zvuka",
+    "Localization & multi-channel format versioning": "Lokalizacija i prilagodba formata za više kanala",
+    "AI Workflows": "AI tijekovi rada",
+    "Our clients": "Naši klijenti",
+    "Cinema services": "Filmske usluge",
+    "Cinema\nPost production\nsupervision": "Film\nnadzor\npostprodukcije",
+    "Cinema\nPost production": "Film\npostprodukcija",
+    "Post production\nsupervision": "Nadzor\npostprodukcije",
+    "Post production": "Postprodukcija",
+    "Define the overall film post-production strategy": "Definiranje cjelokupne strategije postprodukcije filma",
+    "Oversee the entire image, sound, VFX workflow": "Nadzor cijelog procesa slike, zvuka i VFX-a",
+    "Coordinate internal teams and external vendors": "Koordinacija internih timova i vanjskih dobavljača",
+    "Plan sand secure post-production timelines": "Planiranje i osiguravanje rokova postprodukcije",
+    "Plan and secure post-production timelines": "Planiranje i osiguravanje rokova postprodukcije",
+    "Manage the budget and optimizes costs": "Upravljanje budžetom i optimizacija troškova",
+    "Manage the budget and optimize costs": "Upravljanje budžetom i optimizacija troškova",
+    "Ensure compliance of cinema deliverables": "Usklađenost filmskih isporuka sa standardima",
+    "Sound editing & sound design": "Montaža i dizajn zvuka",
+    "Foley": "Foley efekti",
+    "ADR / dialogue recording": "ADR / snimanje dijaloga",
+    "Mastering": "Mastering",
+
+    /* ---------- Projects ---------- */
+    "Projects coming soon.": "Projekti uskoro.",
+    "Client": "Klijent",
+    "Location": "Lokacija",
+    "Year": "Godina",
+    "Website": "Web stranica",
+    "About the project": "O projektu",
+    "Goal & task": "Cilj i zadatak",
+    "Video": "Video",
+
+    /* ---------- Contact ---------- */
+    "Let's create\nsomething big,\ntogether!": "Stvorimo\nnešto veliko,\nzajedno!",
+    "Let’s create\nsomething big,\ntogether!": "Stvorimo\nnešto veliko,\nzajedno!",
+    "Full name": "Ime i prezime",
+    "Service you're interested in": "Usluga koja vas zanima",
+    "Service you’re interested in": "Usluga koja vas zanima",
+    "Other": "Ostalo",
+    "Message": "Poruka",
+    "(optional)": "(neobavezno)",
+    "Send": "Pošalji",
+    "Sending…": "Slanje…",
+    "Please fill in your name, a valid email and the service.": "Upišite ime, ispravan e-mail i odaberite uslugu.",
+    "Thank you! We'll get back to you soon.": "Hvala! Javit ćemo vam se uskoro.",
+    "Something went wrong. Please try again or email us directly.": "Nešto nije u redu. Pokušajte ponovno ili nam pišite izravno na e-mail."
+  };
+
+  const LS_KEY = "redo-lang";
+  const store = {
+    get() { try { return localStorage.getItem(LS_KEY); } catch (e) { return null; } },
+    set(v) { try { localStorage.setItem(LS_KEY, v); } catch (e) {} }
+  };
+  const lang = store.get() === "en" ? "en" : "hr"; // hrvatski je glavni jezik
+
+  // normalizacija: razmaci u svakom redu se sažmu, redovi se spoje s "\n"
+  const normLines = (s) => String(s).split(/\r?\n/).map((l) => l.replace(/\s+/g, " ").trim()).join("\n").replace(/^\n+|\n+$/g, "");
+  const normFlat = (s) => String(s).replace(/\s+/g, " ").trim();
+
+  const map = new Map();
+  const addPairs = (obj) => {
+    Object.keys(obj || {}).forEach((en) => {
+      const hr = obj[en];
+      if (typeof hr !== "string" || !hr.trim()) return;
+      map.set(normLines(en).toLowerCase(), normLines(hr));
+      map.set(normFlat(en).toLowerCase(), normLines(hr));
+    });
+  };
+  addPairs(DICT);
+
+  const isUpper = (s) => /[A-ZČĆŽŠĐ]/.test(s) && s === s.toUpperCase();
+
+  // prevedi jedan tekst (vrati null ako nema prijevoda)
+  function tr(raw) {
+    const s = normLines(raw);
+    if (!s || !/[A-Za-z]/.test(s)) return null;
+    let hit = map.get(s.toLowerCase());
+    if (hit == null) hit = map.get(normFlat(raw).toLowerCase());
+    if (hit == null) {
+      // "+ stavka" (popis usluga)
+      const m = s.match(/^([+–\-•]\s+)(.+)$/);
+      if (m) { const t = tr(m[2]); return t == null ? null : m[1] + t; }
+      // "Kategorija / 2026"
+      if (s.indexOf(" / ") > 0) {
+        const parts = s.split(" / ");
+        const out = parts.map((p) => tr(p));
+        if (out.some((x) => x != null)) return out.map((x, i) => (x == null ? parts[i] : x)).join(" / ");
+      }
+      return null;
+    }
+    return isUpper(s) ? hit.toUpperCase() : hit;
+  }
+
+  const SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, svg: 1, SVG: 1, CODE: 1 };
+  const ATTRS = ["placeholder", "aria-label", "alt", "data-label"];
+  const skipEl = (n) => !n || SKIP[n.nodeName] || (n.closest && n.closest("[data-no-i18n], svg, textarea"));
+
+  // element čiji je sadržaj samo tekst + <br> (naslovi u više redova)
+  function translateBlock(elm) {
+    const kids = Array.from(elm.childNodes);
+    if (!kids.length || !kids.some((k) => k.nodeName === "BR")) return false;
+    if (!kids.every((k) => k.nodeType === 3 || k.nodeName === "BR")) return false;
+    const src = kids.map((k) => (k.nodeType === 3 ? k.nodeValue : "\n")).join("");
+    const t = tr(src);
+    if (t == null) return false;
+    elm.textContent = "";
+    t.split("\n").forEach((line, i) => {
+      if (i) elm.appendChild(document.createElement("br"));
+      elm.appendChild(document.createTextNode(line));
+    });
+    return true;
+  }
+
+  function translateText(node) {
+    const v = node.nodeValue;
+    if (!v || !v.trim()) return;
+    const t = tr(v);
+    if (t == null || t === normLines(v)) return;
+    const lead = v.match(/^\s*/)[0], trail = v.match(/\s*$/)[0];
+    node.nodeValue = (lead ? " " : "") + t + (trail ? " " : "");
+  }
+
+  function translateAttrs(elm) {
+    ATTRS.forEach((a) => {
+      if (!elm.hasAttribute(a)) return;
+      const t = tr(elm.getAttribute(a));
+      if (t != null) elm.setAttribute(a, t);
+    });
+  }
+
+  function translateTree(root) {
+    if (!root || lang !== "hr") return;
+    if (root.nodeType === 3) { if (!skipEl(root.parentElement)) translateText(root); return; }
+    if (root.nodeType !== 1 || skipEl(root)) return;
+    const els = [root].concat(Array.from(root.querySelectorAll("*")));
+    els.forEach((e) => {
+      if (skipEl(e)) return;
+      translateAttrs(e);
+      translateBlock(e);
+    });
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const texts = [];
+    while (w.nextNode()) texts.push(w.currentNode);
+    texts.forEach((n) => { if (!skipEl(n.parentElement)) translateText(n); });
+  }
+
+  /* ---------- gumb HR / EN u headeru ---------- */
+  function addSwitch() {
+    const header = document.getElementById("header");
+    if (!header || header.querySelector(".lang-switch")) return;
+    const wrap = document.createElement("div");
+    wrap.className = "lang-switch";
+    wrap.setAttribute("data-no-i18n", "");
+    wrap.setAttribute("role", "group");
+    wrap.setAttribute("aria-label", lang === "hr" ? "Jezik" : "Language");
+    ["hr", "en"].forEach((code, i) => {
+      if (i) { const s = document.createElement("span"); s.className = "lang-sep"; s.textContent = "/"; wrap.appendChild(s); }
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = code.toUpperCase();
+      b.lang = code;
+      b.className = "lang-btn" + (code === lang ? " is-active" : "");
+      b.setAttribute("aria-pressed", code === lang ? "true" : "false");
+      b.addEventListener("click", () => {
+        if (code === lang) return;
+        store.set(code);
+        document.body.classList.add("is-leaving-page");
+        setTimeout(() => location.reload(), 250);
+      });
+      wrap.appendChild(b);
+    });
+    const toggle = header.querySelector(".menu-toggle");
+    header.insertBefore(wrap, toggle || null);
+  }
+
+  let observer = null;
+  function init(extraPairs) {
+    addPairs(extraPairs);
+    document.documentElement.lang = lang;
+    addSwitch();
+    if (lang !== "hr") return;
+    const t = tr(document.title);
+    if (t) document.title = t;
+    translateTree(document.body);
+    // tekst koji se doda kasnije (prozor projekta, poruke forme...)
+    if (!observer && "MutationObserver" in window) {
+      observer = new MutationObserver((list) => {
+        list.forEach((m) => {
+          if (m.type === "characterData") { if (!skipEl(m.target.parentElement)) translateText(m.target); return; }
+          if (m.type === "attributes") { translateAttrs(m.target); return; }
+          m.addedNodes.forEach((n) => translateTree(n));
+        });
+      });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    }
+  }
+
+  window.REDO_I18N = { lang, DICT, tr, init, normLines };
+})();

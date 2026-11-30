@@ -182,3 +182,42 @@ insert into public.home_videos (slot, title, category_slug) values
   (2, 'Social media', 'advertising'),
   (3, 'Software development', 'experience-design')
 on conflict (slot) do nothing;
+
+-- ---------- pristup tablicama (novi Supabase projekti ga ne daju automatski) ----------
+grant usage on schema public to anon, authenticated, service_role;
+
+grant select on public.categories, public.projects, public.wheel_images,
+               public.home_videos, public.page_content
+  to anon, authenticated;
+
+grant insert, update, delete on public.categories, public.projects, public.wheel_images,
+               public.home_videos, public.page_content
+  to authenticated;
+
+grant select on public.admins to authenticated;
+grant select, update, delete on public.contact_messages to authenticated;
+grant insert on public.contact_messages to anon, authenticated;
+
+grant all on all tables in schema public to service_role;
+grant usage, select on all sequences in schema public to anon, authenticated, service_role;
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- da API odmah vidi promjene
+notify pgrst, 'reload schema';
+
+-- ---------- kontakt forma upisuje izravno u bazu (radi i bez Edge funkcije) ----------
+grant insert on public.contact_messages to anon, authenticated;
+
+drop policy if exists "public insert" on public.contact_messages;
+create policy "public insert" on public.contact_messages
+  for insert to anon, authenticated
+  with check (
+    char_length(name) between 2 and 120
+    and char_length(email) between 5 and 160
+    and email ~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
+    and char_length(service) between 1 and 120
+    and char_length(phone) <= 40
+    and char_length(message) <= 4000
+  );
+
+notify pgrst, 'reload schema';

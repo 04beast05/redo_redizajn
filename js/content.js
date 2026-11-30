@@ -13,12 +13,50 @@
   const page = document.body.dataset.page || "";
   const TIMEOUT = 3500;
 
+  // prijevod HR / EN (js/i18n.js) – učita se odmah, primijeni prije animacija
+  const wantsHr = (() => { try { return localStorage.getItem("redo-lang") !== "en"; } catch (e) { return true; } })();
+  let i18nPairs = null;
+  const i18nReady = new Promise((res) => {
+    if (window.REDO_I18N) return res();
+    const s = document.createElement("script");
+    s.src = "js/i18n.js";
+    s.onload = s.onerror = () => res();
+    document.head.appendChild(s);
+  });
+
+  // slike u 3D prstenu izbornika – iste na svim stranicama.
+  // Prazni blokovi prstena (bez <img>) se popune ovim slikama redom.
+  // Za promjenu slika samo zamijeni nazive ispod (slike su u mapi slike/).
+  const RING_IMAGES = [
+    "slike/_DSC3682.webp",
+    "slike/_DSC4766.webp",
+    "slike/_DSC4273.webp",
+    "slike/_DSC4359.webp",
+    "slike/_DSC6751.webp",
+    "slike/0-1-62.webp"
+  ];
+  function fillRing() {
+    const panels = Array.from(document.querySelectorAll("#ring .ring-panel"));
+    panels.forEach((p, i) => {
+      if (p.querySelector("img, video")) return;
+      const img = document.createElement("img");
+      img.src = RING_IMAGES[i % RING_IMAGES.length];
+      img.alt = "";
+      img.decoding = "async";
+      p.appendChild(img);
+    });
+  }
+
   function startSite() {
     if (window.__redoStarted) return;
     window.__redoStarted = true;
-    const s = document.createElement("script");
-    s.src = "js/script.js";
-    document.body.appendChild(s);
+    try { fillRing(); } catch (e) { console.warn("[Redo] prsten:", e); }
+    i18nReady.then(() => {
+      try { if (window.REDO_I18N) window.REDO_I18N.init(i18nPairs); } catch (e) { console.warn("[Redo] prijevod:", e); }
+      const s = document.createElement("script");
+      s.src = "js/script.js";
+      document.body.appendChild(s);
+    });
   }
 
   if (!cfg.supabaseUrl || !cfg.supabaseKey) { startSite(); return; }
@@ -95,7 +133,7 @@
     rows.forEach((r, i) => {
       const media = isVideo(r.url)
         ? el("video", { src: r.url, muted: "", loop: "", autoplay: "", playsinline: "" })
-        : el("img", { src: r.url, alt: "" });
+        : el("img", { src: r.url, alt: "", decoding: "async" });
       wheel.appendChild(el("figure", null, [el("div", { class: "ph", "data-label": "Slika " + (i + 1) }, [media])]));
     });
   }
@@ -167,7 +205,8 @@
   function applySettings(st) {
     if (!st) return;
     const each = (k, fn) => $$('[data-cms="' + k + '"]').forEach(fn);
-    if (st.phone !== undefined) each("phone", (a) => {
+    if (st.phone != null) each("phone", (a) => {
+      st.phone = String(st.phone).trim();
       a.textContent = st.phone;
       a.setAttribute("href", "tel:" + st.phone.replace(/[^\d+]/g, ""));
       a.hidden = !st.phone;
@@ -182,7 +221,7 @@
       each("address", (n) => { n.textContent = ""; lines(st.address).forEach((x) => n.appendChild(x)); });
       each("address-inline", (n) => { n.textContent = st.address.split("\n").map((x) => x.trim()).filter(Boolean).join(", "); });
     }
-    if (st.instagram !== undefined) each("instagram", (a) => { a.setAttribute("href", st.instagram || "#"); a.hidden = !st.instagram; });
+    if (st.instagram != null) each("instagram", (a) => { a.setAttribute("href", st.instagram || "#"); a.hidden = !st.instagram; });
     if (st.copyright) each("copyright", (n) => { n.textContent = st.copyright; });
     if (st.cookie_text) each("cookie", (n) => { n.textContent = st.cookie_text; });
     if (st.contact_title) each("contact-title", (n) => { n.textContent = ""; lines(st.contact_title).forEach((x) => n.appendChild(x)); });
@@ -272,22 +311,26 @@
   /* =========================================================
      POKRETANJE
      ========================================================= */
+  // ako sadržaj stigne nakon što su se animacije već pokrenule (spor internet),
+  // više se ne ubacuje – inače bi se pokvarili luk slika, kartice projekata...
+  const late = (fn) => (x) => { if (!window.__redoStarted) return fn(x); };
   const jobs = [];
   const catsP = api("categories?select=*&order=sort.asc,name.asc");
-  jobs.push(catsP.then(renderCategories));
-  jobs.push(api("page_content?select=data&key=eq.settings").then((r) => applySettings(r[0] && r[0].data)));
+  jobs.push(catsP.then(late(renderCategories)));
+  jobs.push(api("page_content?select=data&key=eq.settings").then(late((r) => applySettings(r[0] && r[0].data))));
+  if (wantsHr) jobs.push(api("page_content?select=data&key=eq.translations").then((r) => { i18nPairs = r[0] && r[0].data && r[0].data.pairs; }));
 
   if (page === "home") {
-    jobs.push(api("wheel_images?select=url&order=sort.asc,created_at.asc").then(renderWheel));
-    jobs.push(api("home_videos?select=*&order=slot.asc").then(renderVideos));
-    jobs.push(api("page_content?select=data&key=eq.home").then((r) => renderHomeText(r[0] && r[0].data)));
+    jobs.push(api("wheel_images?select=url&order=sort.asc,created_at.asc").then(late(renderWheel)));
+    jobs.push(api("home_videos?select=*&order=slot.asc").then(late(renderVideos)));
+    jobs.push(api("page_content?select=data&key=eq.home").then(late((r) => renderHomeText(r[0] && r[0].data))));
   }
   if (page === "projects") {
     jobs.push(Promise.all([catsP, api("projects?select=*&published=eq.true&order=sort.asc,created_at.desc")])
-      .then(([c, p]) => renderProjects(c, p)));
+      .then(late(([c, p]) => renderProjects(c, p))));
   }
-  if (page === "about") jobs.push(api("page_content?select=data&key=eq.about").then((r) => renderAbout(r[0] && r[0].data)));
-  if (page === "services") jobs.push(api("page_content?select=data&key=eq.services").then((r) => renderServices(r[0] && r[0].data)));
+  if (page === "about") jobs.push(api("page_content?select=data&key=eq.about").then(late((r) => renderAbout(r[0] && r[0].data))));
+  if (page === "services") jobs.push(api("page_content?select=data&key=eq.services").then(late((r) => renderServices(r[0] && r[0].data))));
 
   const all = Promise.allSettled(jobs.map((j) => j.catch((e) => { console.warn("[Redo] sadržaj nije učitan:", e); })));
   Promise.race([all, new Promise((res) => setTimeout(res, TIMEOUT))]).then(startSite);
