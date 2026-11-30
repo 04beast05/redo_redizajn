@@ -271,3 +271,7 @@ input:focus, select:focus, textarea:focus { border-bottom-color: #000; }
   .tr-row { grid-template-columns: 1fr; }
   .tr-en { padding-top: 0; }
 }
+
+/* ---------- naslovnica: video za računalo + mobitel ---------- */
+.video-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+@media (max-width: 760px) { .video-pair { grid-template-columns: 1fr; } }

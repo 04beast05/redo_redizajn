@@ -821,35 +821,52 @@
       } })
     ));
 
-    /* ---- videi ---- */
+    /* ---- videi (posebno za računalo i za mobitel) ---- */
+    // stupac video_url_mobile postoji tek nakon SQL-a supabase/update-mobilni-video.sql
+    const hasMobileCol = !vids.length || vids.some((x) => "video_url_mobile" in x);
     const vbox = h("div", { class: "videos" });
     for (let slot = 0; slot < 4; slot++) {
-      const v = vids.find((x) => x.slot === slot) || { slot, video_url: "", title: "", category_slug: "" };
-      const title = h("input", { type: "text", value: v.title, placeholder: "npr. Cinema" });
+      const v = vids.find((x) => x.slot === slot) || { slot, video_url: "", video_url_mobile: "", title: "", category_slug: "" };
+      const title = h("input", { type: "text", value: v.title, placeholder: "npr. PRODUCTION" });
       const cat = h("select", null, h("option", { value: "", text: "— bez linka —" }), categories.map((c) => h("option", { value: c.slug, text: c.name })));
       cat.value = v.category_slug || "";
       const saveRow = async (patch) => {
-        await q(sb.from("home_videos").upsert(Object.assign({ slot, video_url: v.video_url, title: title.value.trim(), category_slug: cat.value }, patch)));
+        const row = { slot, video_url: v.video_url || "", title: title.value.trim(), category_slug: cat.value };
+        if (hasMobileCol) row.video_url_mobile = v.video_url_mobile || "";
+        await q(sb.from("home_videos").upsert(Object.assign(row, patch)));
         unsaved = false;
+      };
+      // jedan video (field = "video_url" za računalo, "video_url_mobile" za mobitel)
+      const mediaSlot = (field, label, emptyText) => {
+        const url = v[field];
+        return h("div", { class: "stack", style: "gap:8px" },
+          h("span", { class: "hint", style: "margin:0;font-weight:600;color:var(--text)", text: label }),
+          h("div", { class: "media-preview" }, mediaEl(url) || emptyText),
+          h("div", { class: "media-actions" },
+            filePicker({ label: url ? "Zamijeni" : "Učitaj video", accept: "video/*" }, async ([f]) => {
+              const bz = busy("Učitavam video… (veliki videi traju duže)");
+              try {
+                const nu = await upload(f, "videos");
+                await saveRow({ [field]: nu });
+                if (url) await removeFiles([url]);
+                toast("Video spremljen."); refresh();
+              } catch (e) { toast("Greška: " + errText(e), true); } finally { bz.done(); }
+            }),
+            url ? h("button", { class: "btn btn-sm btn-danger", text: "Ukloni", onclick: async () => {
+              if (!confirm("Ukloniti ovaj video?")) return;
+              try { await saveRow({ [field]: "" }); await removeFiles([url]); toast("Video uklonjen."); refresh(); }
+              catch (e) { toast("Greška: " + errText(e), true); }
+            } }) : null
+          )
+        );
       };
       vbox.appendChild(h("div", { class: "box", style: "margin:0" },
         h("h2", { text: SLOT_NAMES[slot] }),
-        h("div", { class: "media-preview" }, mediaEl(v.video_url) || "Koristi se video iz index.html"),
-        h("div", { class: "media-actions" },
-          filePicker({ label: v.video_url ? "Zamijeni video" : "Učitaj video", accept: "video/*" }, async ([f]) => {
-            const b = busy("Učitavam video… (veliki videi traju duže)");
-            try {
-              const url = await upload(f, "videos");
-              await saveRow({ video_url: url });
-              if (v.video_url) await removeFiles([v.video_url]);
-              toast("Video spremljen."); refresh();
-            } catch (e) { toast("Greška: " + errText(e), true); } finally { b.done(); }
-          }),
-          v.video_url ? h("button", { class: "btn btn-sm btn-danger", text: "Ukloni", onclick: async () => {
-            if (!confirm("Ukloniti ovaj video? Stranica će koristiti video iz index.html.")) return;
-            try { await saveRow({ video_url: "" }); await removeFiles([v.video_url]); toast("Video uklonjen."); refresh(); }
-            catch (e) { toast("Greška: " + errText(e), true); }
-          } }) : null
+        h("div", { class: "video-pair" },
+          mediaSlot("video_url", "Računalo (vodoravni, npr. 1920×1080)", "Koristi se video iz index.html"),
+          hasMobileCol
+            ? mediaSlot("video_url_mobile", "Mobitel (uspravni, npr. 1080×1920)", "Nema – na mobitelu se prikazuje video za računalo")
+            : h("p", { class: "hint", style: "margin:0", text: "Za poseban video za mobitel jednom pokreni supabase/update-mobilni-video.sql u Supabase SQL Editoru." })
         ),
         slot > 0 ? h("div", { class: "stack", style: "margin-top:18px" },
           h("label", null, "Natpis na videu", title),
@@ -861,7 +878,7 @@
       ));
     }
     view.append(h("div", { class: "box" }, h("h2", { text: "Videi (scena s kategorijama)" }),
-      h("p", { class: "hint", style: "margin:-6px 0 18px", text: "Preporuka: MP4 (H.264), do ~50 MB po videu. Prvi video je uvodni, ostala tri imaju natpis i link." }),
+      h("p", { class: "hint", style: "margin:-6px 0 18px", text: "Preporuka: MP4 (H.264), do ~50 MB po videu. Za svaki video možeš staviti posebnu verziju za mobitel (uspravnu) – ako je nema, mobitel prikazuje verziju za računalo. Prvi video je uvodni, ostala tri imaju natpis i link." }),
       vbox));
 
     /* ---- slike luka ---- */
