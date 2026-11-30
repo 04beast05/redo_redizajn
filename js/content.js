@@ -47,10 +47,22 @@
     });
   }
 
+  // ako mapa slike/web/ (smanjene slike) nije postavljena na server,
+  // automatski koristi originale iz slike/ – da se slike uvijek vide
+  function webFallback(img) {
+    const src = img.getAttribute("src") || "";
+    if (src.indexOf("slike/web/") !== 0 || img.dataset.fb) return;
+    const swap = () => { img.dataset.fb = "1"; img.src = src.replace("slike/web/", "slike/"); };
+    if (img.complete && !img.naturalWidth) swap();
+    else img.addEventListener("error", swap, { once: true });
+  }
+  document.querySelectorAll('img[src^="slike/web/"]').forEach(webFallback);
+
   function startSite() {
     if (window.__redoStarted) return;
     window.__redoStarted = true;
     try { fillRing(); } catch (e) { console.warn("[Redo] prsten:", e); }
+    document.querySelectorAll('#ring img[src^="slike/web/"]').forEach(webFallback);
     i18nReady.then(() => {
       try { if (window.REDO_I18N) window.REDO_I18N.init(i18nPairs); } catch (e) { console.warn("[Redo] prijevod:", e); }
       const s = document.createElement("script");
