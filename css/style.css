@@ -19,6 +19,7 @@
 }
 
 :root {
+  color-scheme: only light; /* bez automatskog "dark mode" – stranica svugdje izgleda isto */
   --base: #dddddd;
   --contrast: #000000;
   --white: #ffffff;
@@ -282,8 +283,6 @@ body.menu-open .menu-icon i:nth-child(2) { top: 5px; transform: rotate(-35deg); 
 .cta .arrow {
   width: 32px;
   height: 16px;
-  border: 1px solid currentColor;
-  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;

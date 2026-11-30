@@ -224,9 +224,6 @@
   const N = figs.length;
   const STEP = 1.4506;                 // razmak između blokova (stupnjevi)
   const SPAN = N * STEP;               // ukupni luk (ovisi o broju slika)
-  const START = -11;                   // ulaz gore lijevo
-  const PEAK = -46;                    // najveća slika
-  const FALLOFF = 14.5;
   const items = figs.map((f) => ({
     fig: f,
     inner: f.firstElementChild,
@@ -236,7 +233,7 @@
     lastZ: -1
   }));
   let wheelPhase = 0;
-  let wheelU = 1, wheelShiftX = 0, wheelShiftY = 0;
+  let wheelU = 1;
 
   // veličina bloka prema omjeru slike – sve slike imaju sličnu površinu
   function sizeWheelItem(it) {
@@ -274,15 +271,37 @@
     figs.forEach((f) => {
       f.style.width = W + "px";
       f.style.height = H + "px";
-      f.style.left = -W + "px";
-      f.style.top = -H + "px";
-      f.style.transformOrigin = `${1920 * u}px ${-1009 * u}px`;
+      f.style.left = -W / 2 + "px";
+      f.style.top = -H / 2 + "px";
+      f.style.transformOrigin = "50% 50%";
     });
     items.forEach(sizeWheelItem);
-    // centriraj vrh luka (najveću sliku) na ~57% širine i ~79% visine
-    wheelShiftX = vw * 0.57 - 1096 * u;
-    wheelShiftY = vh * 0.79 - 724 * u;
-    wheel.style.transform = `translate(${wheelShiftX}px, ${wheelShiftY}px)`;
+    wheel.style.transform = "none";
+  }
+
+  /* PUTANJA – "val": slike ulaze s desne strane, putuju po valovitoj
+     S-liniji preko ekrana i izlaze lijevo; najveće su na sredini.
+     Za drukčiji oblik promijeni brojeve ispod. */
+  const WAVE = {
+    waves: 1.6,       // koliko "valova" ima putanja preko ekrana
+    wavesMobile: 1,
+    amp: 0.17,        // visina vala (dio visine ekrana)
+    ampMobile: 0.2,
+    centerY: 0.5,    // srednja visina putanje (0 = vrh, 1 = dno ekrana)
+    tilt: 0.45,       // koliko se slike naginju po putanji (0 = ravno)
+    peak: 0.5,        // gdje je slika najveća (0 = desno, 1 = lijevo)
+    width: 0.34       // koliko široko je područje povećanja
+  };
+  function wavePoint(t) {
+    const amp = vh * (isMobile() ? WAVE.ampMobile : WAVE.amp);
+    const w = Math.PI * 2 * (isMobile() ? WAVE.wavesMobile : WAVE.waves);
+    const ph = -w * WAVE.peak;           // na sredini (najveća slika) val prolazi kroz centar
+    const x = vw * (1.12 - 1.24 * t);
+    const y = vh * WAVE.centerY + amp * Math.sin(w * t + ph);
+    // smjer kretanja (za naginjanje slike)
+    const dy = amp * w * Math.cos(w * t + ph), dx = vw * 1.24;
+    const ang = -Math.atan2(dy, dx) * 180 / Math.PI * WAVE.tilt;
+    return { x, y, ang };
   }
 
   function updateWheel(dt, velocity) {
@@ -297,17 +316,17 @@
       const it = items[i];
       if (it.dead) continue;
       const pos = ((i * STEP + wheelPhase) % SPAN + SPAN) % SPAN; // 0..SPAN
-      const a = START - pos;
-      const d = Math.abs(a - PEAK);
-      const k = d < FALLOFF ? Math.pow(1 - (d / FALLOFF) * (d / FALLOFF), 1.5) : 0;
-      const s = 0.2 + 0.8 * k;
-      // blago pojavljivanje na rubovima luka
+      const t = pos / SPAN;                                           // 0 = desno, 1 = lijevo
+      const p = wavePoint(t);
+      const d = Math.abs(t - WAVE.peak) / WAVE.width;
+      const k = d < 1 ? Math.pow(1 - d * d, 1.5) : 0;
+      const s = 0.22 + 0.78 * k;
+      // blago pojavljivanje na rubovima
       const edge = clamp(pos / 2.5) * clamp((SPAN - pos) / 2.5);
-      const shown = pos / SPAN < reveal * 1.15 ? 1 : 0;
-      it.fig.style.transform = `rotate(${a}deg)`;
+      const shown = t < reveal * 1.15 ? 1 : 0;
+      it.fig.style.transform = `translate3d(${p.x.toFixed(1)}px, ${(p.y + it.yoff * wheelU * 0.35).toFixed(1)}px, 0)`;
       it.fig.style.opacity = (edge * shown).toFixed(3);
-      it.inner.style.transform =
-        `translate3d(0, ${it.yoff * wheelU}px, 0) rotate(${-a}deg) scale(${s})`;
+      it.inner.style.transform = `rotate(${p.ang.toFixed(2)}deg) scale(${s.toFixed(3)})`;
       const z = 100 + Math.round(k * 400);
       if (z !== it.lastZ) { it.fig.style.zIndex = z; it.lastZ = z; }
     }

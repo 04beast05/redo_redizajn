@@ -122,11 +122,7 @@
      ========================================================= */
   function renderCategories(cats) {
     if (!cats || !cats.length) return;
-    const ul = $(".menu-main");
-    if (ul) {
-      ul.textContent = "";
-      cats.forEach((c) => ul.appendChild(el("li", null, [el("a", { href: "projects.html#" + c.slug, text: c.name.toUpperCase() })])));
-    }
+    // izbornik (PRODUCTION / SOFTWARE / MARKETING) je fiksan u HTML-u
     const sel = $("#cf-service");
     if (sel) {
       $$("option:not([value=''])", sel).forEach((o) => o.remove());
@@ -234,6 +230,7 @@
       each("address-inline", (n) => { n.textContent = st.address.split("\n").map((x) => x.trim()).filter(Boolean).join(", "); });
     }
     if (st.instagram != null) each("instagram", (a) => { a.setAttribute("href", st.instagram || "#"); a.hidden = !st.instagram; });
+    if (st.linkedin != null) each("linkedin", (a) => { a.setAttribute("href", st.linkedin || "#"); a.hidden = !st.linkedin; });
     if (st.copyright) each("copyright", (n) => { n.textContent = st.copyright; });
     if (st.cookie_text) each("cookie", (n) => { n.textContent = st.cookie_text; });
     if (st.contact_title) each("contact-title", (n) => { n.textContent = ""; lines(st.contact_title).forEach((x) => n.appendChild(x)); });

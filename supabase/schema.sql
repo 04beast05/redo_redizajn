@@ -171,16 +171,19 @@ create policy "media admin delete" on storage.objects
 -- POČETNI PODACI (kategorije i videi – kasnije mijenjaš u adminu)
 -- =========================================================
 insert into public.categories (slug, name, sort) values
-  ('advertising', 'Advertising', 1),
-  ('cinema', 'Cinema', 2),
-  ('experience-design', 'Experience design', 3)
+  ('web-app-development', 'Web & app development', 1),
+  ('software-design', 'Software design', 2),
+  ('photo-video-production', 'Photo/video production', 3),
+  ('social-media-management', 'Social media management', 4),
+  ('marketing', 'Marketing', 5),
+  ('pr', 'PR', 6)
 on conflict (slug) do nothing;
 
 insert into public.home_videos (slot, title, category_slug) values
   (0, '', ''),
-  (1, 'Cinema', 'cinema'),
-  (2, 'Social media', 'advertising'),
-  (3, 'Software development', 'experience-design')
+  (1, 'PRODUCTION', 'photo-video-production'),
+  (2, 'SOFTWARE', 'web-app-development'),
+  (3, 'MARKETING', 'marketing')
 on conflict (slot) do nothing;
 
 -- ---------- pristup tablicama (novi Supabase projekti ga ne daju automatski) ----------

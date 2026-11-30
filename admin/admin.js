@@ -53,104 +53,70 @@
     "services": {
       "sections": [
         {
-          "title": "Advertising & Experience design services",
+          "title": "Our services",
           "columns": 3,
           "items": [
             {
-              "title": "Client\nPartnership",
+              "title": "Web & app\ndevelopment",
               "lines": [
-                "Brief development",
-                "Budget & timeline supervision",
-                "Cross-team coordination",
-                "Ongoing client support"
+                "Websites & landing pages",
+                "Web shops",
+                "Mobile apps (iOS & Android)",
+                "CMS & admin panels",
+                "SEO optimization",
+                "Maintenance & hosting"
               ]
             },
             {
-              "title": "Creative\nStrategy",
+              "title": "Software\ndesign",
               "lines": [
-                "Creative strategy & direction",
-                "Communication & content strategy",
-                "360° campaigns & comms plans",
-                "Brand activations",
-                "Partnerships & brand collaborations"
+                "UX/UI design",
+                "Prototyping",
+                "Custom software",
+                "System architecture",
+                "Integrations & automation",
+                "AI Workflows"
               ]
             },
             {
-              "title": "Brand identity\n& Design",
-              "lines": [
-                "Brand positioning",
-                "Brand platform",
-                "Visual identity",
-                "Tone of voice",
-                "Brand architecture & naming"
-              ]
-            },
-            {
-              "title": "Experience design\n& Innovation",
-              "lines": [
-                "Scenography",
-                "Immersive installations (VR, AR, spatial audio)",
-                "Experiential events",
-                "Interactive content",
-                "Stage design",
-                "Movie set design",
-                "Technical direction & deployment"
-              ]
-            },
-            {
-              "title": "Production",
+              "title": "Photo/video\nproduction",
               "lines": [
                 "Photos & videos",
                 "2D/3D animation",
-                "Talent curation & casting",
-                "Set design, art direction, props, styling, HMC",
-                "Production management & logistics"
-              ]
-            },
-            {
-              "title": "Post\nProduction",
-              "lines": [
                 "Video editing",
                 "Color grading",
-                "VFX & CGI",
                 "Sound design",
-                "Original music composition",
-                "Voice-over recording & direction",
-                "Audio mix & mastering",
-                "Localization & multi-channel format versioning",
-                "AI Workflows"
-              ]
-            }
-          ]
-        },
-        {
-          "title": "Cinema services",
-          "columns": 2,
-          "items": [
-            {
-              "title": "Cinema\nPost production\nsupervision",
-              "lines": [
-                "Define the overall film post-production strategy",
-                "Oversee the entire image, sound, VFX workflow",
-                "Coordinate internal teams and external vendors",
-                "Plan sand secure post-production timelines",
-                "Manage the budget and optimizes costs",
-                "Ensure compliance of cinema deliverables"
+                "VFX & CGI"
               ]
             },
             {
-              "title": "Cinema\nPost production",
+              "title": "Social media\nmanagement",
               "lines": [
-                "Video editing",
-                "Sound editing & sound design",
-                "Foley",
-                "ADR / dialogue recording",
-                "Original music composition",
-                "Voice-over recording & direction",
-                "Audio mix & mastering",
-                "Color grading",
-                "VFX & CGI",
-                "Mastering"
+                "Communication & content strategy",
+                "Content creation",
+                "Community management",
+                "Paid ads (Meta, TikTok, Google)",
+                "Analytics & reporting"
+              ]
+            },
+            {
+              "title": "Marketing",
+              "lines": [
+                "Creative strategy & direction",
+                "360° campaigns & comms plans",
+                "Brand positioning",
+                "Visual identity",
+                "Brand activations"
+              ]
+            },
+            {
+              "title": "PR",
+              "lines": [
+                "Media relations",
+                "Press releases",
+                "Experiential events",
+                "Partnerships & brand collaborations",
+                "Crisis communication"
               ]
             }
           ]
@@ -196,10 +162,11 @@
       "cta_link": "about.html"
     },
     "settings": {
-      "phone": "+385 00 000 0000",
+      "phone": "+385 99 8459 320",
       "email": "os.agency.redo@gmail.com",
-      "address": "31 000 Osijek\nHrvatska",
+      "address": "Osijek",
       "instagram": "https://www.instagram.com/",
+      "linkedin": "https://www.linkedin.com/",
       "copyright": "Agency Redo. All rights reserved.",
       "cookie_text": "This website uses cookies. By continuing to browse, you accept the use of cookies.",
       "contact_title": "Let's create\nsomething big,\ntogether!",
@@ -1026,6 +993,9 @@
 
     function render() {
       view.textContent = "";
+      const principlesHead = h("h2", { text: st.principles_title || "Principi" });
+      const principlesInput = txtInput(st, "principles_title", "Our guiding principles");
+      principlesInput.addEventListener("input", () => { principlesHead.textContent = principlesInput.value || "Principi"; });
       const videoBox = h("div", null,
         h("div", { class: "media-preview" }, mediaEl(st.video_url) || "Nema videa (prikazuje se blok)"),
         h("div", { class: "media-actions" },
@@ -1050,9 +1020,9 @@
           h("label", null, "Tekst (novi red = prijelom retka)", txtArea(st, "intro", 4))
         ),
         h("div", { class: "box stack" },
-          h("h2", { text: "Principi" }),
-          h("label", null, "Naslov sekcije", txtInput(st, "principles_title")),
-          repList(st.principles, "Princip", (p) => h("div", { class: "stack" },
+          principlesHead,
+          h("label", null, "Naslov sekcije (vidi se na stranici – npr. „Our guiding principles”, možeš napisati bilo što)", principlesInput),
+          repList(st.principles, "Stavka", (p) => h("div", { class: "stack" },
             h("label", null, "Naslov (novi red = prijelom)", txtArea(p, "title", 2)),
             h("label", null, "Tekst", txtArea(p, "text", 3))
           ), () => ({ title: "", text: "" }), render)
@@ -1151,8 +1121,9 @@
         h("div", { class: "row" },
           F("Broj mobitela", "phone", "Prazno = sakrij"),
           F("Email", "email", "Na ovaj mail se otvara i ikonica maila")),
-        F("Adresa", "address", "Svaki red u novom retku", 3),
-        F("Instagram link", "instagram", "Cijeli link, npr. https://www.instagram.com/agency.redo – prazno = sakrij ikonicu")
+        F("Lokacija", "address", "npr. Osijek (novi red = prijelom retka)", 2),
+        F("Instagram link", "instagram", "Cijeli link, npr. https://www.instagram.com/agency.redo – prazno = sakrij ikonicu"),
+        F("LinkedIn link", "linkedin", "Cijeli link, npr. https://www.linkedin.com/company/agency-redo – prazno = sakrij ikonicu")
       ),
       h("div", { class: "box stack" },
         h("h2", { text: "Tekstovi" }),
