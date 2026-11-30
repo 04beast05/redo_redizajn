@@ -150,11 +150,14 @@
     if (!rows || !rows.length) return;
     const layers = $$("#cat-layers .cat-media");
     const caps = $$(".category-caption");
+    // na mobitelu (uski ekran) koristi se uspravni video ako postoji
+    const mobile = window.matchMedia("(max-width: 768px)").matches;
     rows.forEach((r) => {
       const layer = layers[r.slot];
-      if (layer && r.video_url) {
+      const url = (mobile && r.video_url_mobile) || r.video_url;
+      if (layer && url) {
         layer.textContent = "";
-        const v = el("video", { src: r.video_url, muted: "", loop: "", autoplay: "", playsinline: "", preload: "auto" });
+        const v = el("video", { src: url, muted: "", loop: "", autoplay: "", playsinline: "", preload: "auto" });
         v.muted = true;
         layer.appendChild(v);
       }
