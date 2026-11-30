@@ -45,21 +45,24 @@
   const header = $("#header");
   const cookie = $("#cookie-banner");
   const loader = $("#loader");
-  const LOADER_MIN = 1200;   // najkraće trajanje (ms) da ne "bljesne"
-  const LOADER_MAX = 15000;  // ako nešto zapne, stranica se ipak otvori nakon 15 s
+  const LOADER_MIN = 700;    // najkraće trajanje (ms) da ne "bljesne"
+  const LOADER_MAX = 5000;   // najduže čekanje – nakon toga se stranica otvara u svakom slučaju
 
   if (!loader) {
-    // About / Services nemaju loader
+    // podstranice nemaju loader
     header.classList.add("is-visible");
     setTimeout(showCookie, 400);
   } else {
     const num = $("#loader-num");
-    const media = $$("img, video").filter((el) => !loader.contains(el));
+    // čeka se samo ono što se vidi odmah: fontovi, logo i PRVI video.
+    // Slike u luku i ostali videi učitavaju se u pozadini dok gledaš stranicu.
+    const firstLayer = $("#cat-layers .cat-media");
+    const critical = [$(".site-header .logo img"), firstLayer && $("video", firstLayer)].filter(Boolean);
     const doneSet = new Set();
-    let total = media.length + 1; // +1 = fontovi
+    const total = critical.length + 1; // +1 = fontovi
     const mark = (el) => { doneSet.add(el); };
 
-    media.forEach((el) => {
+    critical.forEach((el) => {
       if (el.tagName === "IMG") {
         if (el.complete) mark(el);
         else {
@@ -67,17 +70,19 @@
           el.addEventListener("error", () => mark(el), { once: true });
         }
       } else {
-        // video je "spreman" kad se može pokrenuti
+        // video je spreman čim ima prvi kadar (loadeddata) – ne čeka se cijeli video
         el.preload = "auto";
-        if (el.readyState >= 3) mark(el);
+        if (el.readyState >= 2) mark(el);
         else {
-          el.addEventListener("canplay", () => mark(el), { once: true });
-          el.addEventListener("error", () => mark(el), { once: true });
+          ["loadeddata", "canplay", "error", "stalled"].forEach((ev) => el.addEventListener(ev, () => mark(el), { once: true }));
+          const p = el.play && el.play();
+          if (p && p.catch) p.catch(() => {});
         }
       }
     });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => mark("fonts"));
     else mark("fonts");
+    setTimeout(() => mark("fonts"), 2500); // fontovi nikad ne smiju blokirati
 
     const started = performance.now();
     let shown = 0;
@@ -105,8 +110,8 @@
       // ne dopusti 100% prije minimalnog vremena
       target = Math.min(target, elapsed / LOADER_MIN);
       if (elapsed > LOADER_MAX) target = 1;
-      shown = lerp(shown, target, 0.08);
-      if (target >= 1 && shown > 0.995) shown = 1;
+      shown = lerp(shown, target, target >= 1 ? 0.18 : 0.08);
+      if (target >= 1 && shown > 0.97) shown = 1;
       num.textContent = String(Math.floor(shown * 100));
       if (shown >= 1) finish();
       else requestAnimationFrame(tickLoader);
@@ -279,7 +284,7 @@
     if (rect.bottom < -50 || rect.top > vh + 50) return;
 
     // otkrivanje luka dok sekcija ulazi u ekran
-    const reveal = clamp((vh * 0.55 - rect.top) / (vh * 0.9));
+    const reveal = clamp((vh * 0.98 - rect.top) / (vh * (isMobile() ? 0.6 : 0.8)));
     wheelPhase += dt * (4.2 + Math.min(Math.abs(velocity) * 0.02, 18));
 
     for (let i = 0; i < N; i++) {

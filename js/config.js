@@ -6,8 +6,8 @@
    a kontakt forma otvara mail program.
    ========================================================= */
 window.REDO_CONFIG = {
-  // npr. "https://ptluyvxorqsvbrmchnwa.supabase.co"
-  supabaseUrl: "",
+  // Project URL iz Supabasea (Connect / Settings → API)
+  supabaseUrl: "https://ptluyvxorqsvbrmchnwa.supabase.co",
 
   // "anon public" ili "publishable" ključ (NIKAKO service_role!)
   supabaseKey: "sb_publishable_izQM6OOlKYnA2y2mQM8aKg_1lB1Amms",

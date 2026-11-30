@@ -11,7 +11,7 @@
 
   const cfg = window.REDO_CONFIG || {};
   const page = document.body.dataset.page || "";
-  const TIMEOUT = 6000;
+  const TIMEOUT = 3500;
 
   function startSite() {
     if (window.__redoStarted) return;

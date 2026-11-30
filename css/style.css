@@ -303,7 +303,7 @@ body.menu-open .menu-icon i:nth-child(2) { top: 5px; transform: rotate(-35deg); 
 /* ======================== IMAGE WHEEL (rotirajući luk slika) ======================== */
 .wheel-section {
   position: relative;
-  height: 160vh;
+  height: 230vh;
   margin-top: -30vh;
 }
 .wheel-sticky {
@@ -363,7 +363,13 @@ body.menu-open .menu-icon i:nth-child(2) { top: 5px; transform: rotate(-35deg); 
 }
 /* kad su kategorije prve na stranici, video kreće odmah od vrha (ispod navbara) */
 #main > .categories:first-child { margin-top: 0; }
-.categories + .wheel-section { margin-top: 0; }
+/* luk slika se "podvuče" ispod zadnjeg videa – kad video odlista prema gore,
+   slike su već iza njega (nema crne rupe između) */
+#main > .categories { z-index: 2; }
+.categories + .wheel-section { margin-top: -100vh; margin-top: -100svh; }
+@media (max-width: 768px) {
+  .categories { height: 360vh; }
+}
 
 .cat-stage {
   position: sticky;
