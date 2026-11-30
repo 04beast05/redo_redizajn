@@ -6,8 +6,9 @@
   "use strict";
 
   /* ---------- pomoćne funkcije ---------- */
-  const $ = (s, c) => (c || document).querySelector(s);
-  const $$ = (s, c) => Array.from((c || document).querySelectorAll(s));
+  // ako je zadan spremnik koji ne postoji (null), ne traži po cijeloj stranici
+  const $ = (s, c) => (c === undefined ? document : c) ? (c || document).querySelector(s) : null;
+  const $$ = (s, c) => (c === undefined ? document : c) ? Array.from((c || document).querySelectorAll(s)) : [];
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const easeInOut = (t) => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
