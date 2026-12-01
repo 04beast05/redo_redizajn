@@ -68,16 +68,16 @@
               ]
             },
             {
-              "title": "Software\ndesign",
-              "lines": [
-                "UX/UI design",
-                "Prototyping",
-                "Custom software",
-                "System architecture",
-                "Integrations & automation",
-                "AI Workflows"
-              ]
-            },
+            "title": "Branding\n& design",
+            "lines": [
+              "Logo & visual identity",
+              "Brand guidelines",
+              "Graphic design",
+              "Packaging design",
+              "Print & promotional materials",
+              "UX/UI design"
+            ]
+          },
             {
               "title": "Photo/video\nproduction",
               "lines": [
@@ -383,7 +383,7 @@
   let current = "projects";
   // nespremljene promjene (About, Services, Postavke, tekst naslovnice)
   let unsaved = false;
-  const GUARDED = ["about", "services", "settings", "home"];
+  const GUARDED = ["about", "services", "settings", "footer", "home"];
   const markUnsaved = () => { if (GUARDED.includes(current)) unsaved = true; };
   view.addEventListener("input", (e) => { if (e.target.type !== "file") markUnsaved(); });
   view.addEventListener("change", (e) => { if (e.target.tagName === "SELECT") markUnsaved(); });
@@ -420,8 +420,18 @@
      ========================================================= */
   const MAX_MAIN = 6, MAX_EXTRA = 4;
   let projectFilter = "";
+  // postoji li stupac "tag" (dodatna oznaka pored godine) – nakon SQL-a update-prosinac.sql
+  let hasTagCol = null;
+  async function checkTagCol() {
+    if (hasTagCol !== null) return hasTagCol;
+    const { error } = await sb.from("projects").select("tag").limit(1);
+    hasTagCol = !error;
+    return hasTagCol;
+  }
+
   views.projects = async function () {
     await loadCategories();
+    await checkTagCol();
     const projects = await q(sb.from("projects").select("*").order("sort").order("created_at", { ascending: false }));
     const list = projectFilter ? projects.filter((p) => p.category_id === projectFilter) : projects;
     const catName = (id) => (categories.find((c) => c.id === id) || {}).name || "Bez kategorije";
@@ -458,8 +468,9 @@
     const st = Object.assign({
       title: "", category_id: projectFilter || categories[0].id, subtitle: "", year: String(new Date().getFullYear()),
       client: "", location: "", website_enabled: false, website_url: "", description: "", goal: "",
-      cover_url: "", gallery: [], gallery_extra: [], videos: [], sort: 0, published: true
+      cover_url: "", gallery: [], gallery_extra: [], videos: [], sort: 0, published: true, tag: ""
     }, p ? clone(p) : {});
+    if (st.tag == null) st.tag = "";
     st.gallery = st.gallery || []; st.gallery_extra = st.gallery_extra || []; st.videos = st.videos || [];
     let id = p ? p.id : null;          // postoji li već u bazi
     const uploaded = [];               // novo učitano dok projekt još nije spremljen
@@ -490,7 +501,8 @@
         description: st.description, goal: st.goal,
         cover_url: st.cover_url, gallery: st.gallery, gallery_extra: st.gallery_extra,
         videos: st.videos.map((v) => ({ url: v.url, provider: v.provider, id: v.id || "", kind: v.kind })),
-        sort: Number(st.sort) || 0, published: !!st.published
+        sort: Number(st.sort) || 0, published: !!st.published,
+        ...(hasTagCol ? { tag: String(st.tag || "").trim() } : {})
       };
     }
     async function save() {
@@ -690,7 +702,10 @@
           h("div", { class: "row" },
             field("Kategorija", catSel),
             field("Vrsta (prikazuje se ispod naslova)", text("subtitle", "npr. Ads, Fashion, Interview", 60)),
-            field("Godina", text("year", "2026", 10))),
+            field("Godina", text("year", "2026", 10)),
+            hasTagCol
+              ? field("Dodatna oznaka (pored godine)", text("tag", "npr. U tijeku, Nagrada, Web shop…", 60))
+              : h("p", { class: "hint", style: "margin:0", text: "Za dodatnu oznaku pored godine pokreni supabase/update-prosinac.sql." })),
           h("div", { class: "row" },
             field("Klijent (firma)", text("client", "npr. G.H. Mumm", 120)),
             field("Lokacija projekta", text("location", "npr. Osijek, Hrvatska", 120))),
@@ -792,7 +807,6 @@
   /* =========================================================
      NASLOVNICA – videi + slike luka
      ========================================================= */
-  const SLOT_NAMES = ["Uvodni video (prvi)", "Video 2 – kategorija 1", "Video 3 – kategorija 2", "Video 4 – kategorija 3"];
 
   views.home = async function () {
     await loadCategories();
@@ -821,22 +835,36 @@
       } })
     ));
 
-    /* ---- videi (posebno za računalo i za mobitel) ---- */
-    // stupac video_url_mobile postoji tek nakon SQL-a supabase/update-mobilni-video.sql
+    /* ---- videi: uključi/isključi, dodaj nove, redoslijed, računalo + mobitel ---- */
+    // stupci video_url_mobile i enabled postoje nakon SQL-a (supabase/update-prosinac.sql)
     const hasMobileCol = !vids.length || vids.some((x) => "video_url_mobile" in x);
-    const vbox = h("div", { class: "videos" });
-    for (let slot = 0; slot < 4; slot++) {
-      const v = vids.find((x) => x.slot === slot) || { slot, video_url: "", video_url_mobile: "", title: "", category_slug: "" };
-      const title = h("input", { type: "text", value: v.title, placeholder: "npr. PRODUCTION" });
-      const cat = h("select", null, h("option", { value: "", text: "— bez linka —" }), categories.map((c) => h("option", { value: c.slug, text: c.name })));
+    const hasEnabledCol = !vids.length || vids.some((x) => "enabled" in x);
+    const rows = vids.slice().sort((a, b) => a.slot - b.slot);
+    if (!rows.find((r) => r.slot === 0)) rows.unshift({ slot: 0, title: "", category_slug: "", video_url: "", video_url_mobile: "", enabled: true });
+    const vbox = h("div", { class: "videos videos-list" });
+    const rowData = (v, patch) => {
+      const row = { slot: v.slot, video_url: v.video_url || "", title: (v.title || "").trim(), category_slug: v.category_slug || "" };
+      if (hasMobileCol) row.video_url_mobile = v.video_url_mobile || "";
+      if (hasEnabledCol) row.enabled = v.enabled !== false;
+      return Object.assign(row, patch || {});
+    };
+    // zamjena mjesta dva videa (mijenja se sadržaj, broj mjesta ostaje)
+    async function swap(a, b) {
+      const A = rowData(a), B = rowData(b);
+      await q(sb.from("home_videos").upsert([Object.assign({}, B, { slot: a.slot }), Object.assign({}, A, { slot: b.slot })]));
+    }
+    const others = rows.filter((r) => r.slot > 0);
+    rows.forEach((v) => {
+      const isIntro = v.slot === 0;
+      const on = v.enabled !== false;
+      const title = h("input", { type: "text", value: v.title || "", placeholder: "npr. PRODUCTION" });
+      const cat = h("select", null, h("option", { value: "", text: "— svi projekti —" }), categories.map((c) => h("option", { value: c.slug, text: c.name })));
       cat.value = v.category_slug || "";
       const saveRow = async (patch) => {
-        const row = { slot, video_url: v.video_url || "", title: title.value.trim(), category_slug: cat.value };
-        if (hasMobileCol) row.video_url_mobile = v.video_url_mobile || "";
-        await q(sb.from("home_videos").upsert(Object.assign(row, patch)));
+        await q(sb.from("home_videos").upsert(rowData(Object.assign(v, { title: title.value.trim(), category_slug: cat.value }), patch)));
         unsaved = false;
       };
-      // jedan video (field = "video_url" za računalo, "video_url_mobile" za mobitel)
+
       const mediaSlot = (field, label, emptyText) => {
         const url = v[field];
         return h("div", { class: "stack", style: "gap:8px" },
@@ -860,26 +888,67 @@
           )
         );
       };
-      vbox.appendChild(h("div", { class: "box", style: "margin:0" },
-        h("h2", { text: SLOT_NAMES[slot] }),
+
+      // prekidač uključeno / isključeno
+      const sw = h("input", { type: "checkbox" });
+      sw.checked = on;
+      sw.disabled = !hasEnabledCol;
+      sw.addEventListener("change", async () => {
+        try {
+          await saveRow({ enabled: sw.checked });
+          toast(sw.checked ? "Uključeno – prikazuje se na stranici." : "Isključeno – ne prikazuje se na stranici ni u izborniku.");
+          refresh();
+        } catch (e) { sw.checked = !sw.checked; toast("Greška: " + errText(e), true); }
+      });
+      const idx = others.indexOf(v);
+      const tools = h("div", { class: "video-tools" },
+        h("label", { class: "switch" }, sw, h("span", { class: "track" }), on ? "Uključeno" : "Isključeno"));
+      if (!isIntro) {
+        tools.append(
+          h("button", { class: "btn btn-sm", type: "button", text: "↑", title: "Ranije", disabled: idx <= 0, onclick: async () => {
+            try { await swap(v, others[idx - 1]); refresh(); } catch (e) { toast("Greška: " + errText(e), true); } } }),
+          h("button", { class: "btn btn-sm", type: "button", text: "↓", title: "Kasnije", disabled: idx >= others.length - 1, onclick: async () => {
+            try { await swap(v, others[idx + 1]); refresh(); } catch (e) { toast("Greška: " + errText(e), true); } } }),
+          h("button", { class: "btn btn-sm btn-danger", type: "button", text: "Obriši", onclick: async () => {
+            if (!confirm("Obrisati „" + (v.title || "video") + "” s naslovnice i iz izbornika?")) return;
+            try {
+              await q(sb.from("home_videos").delete().eq("slot", v.slot));
+              const files = [v.video_url, v.video_url_mobile].filter(Boolean);
+              if (files.length) await removeFiles(files);
+              toast("Obrisano."); refresh();
+            } catch (e) { toast("Greška: " + errText(e), true); }
+          } })
+        );
+      }
+      vbox.appendChild(h("div", { class: "box" + (on ? "" : " is-off"), style: "margin:0" },
+        h("div", { class: "video-head" }, h("h2", { text: isIntro ? "Uvodni video" : (v.title || "Novi video") }), tools),
+        !hasEnabledCol ? h("p", { class: "hint", style: "margin:0 0 12px", text: "Za uključivanje/isključivanje pokreni supabase/update-prosinac.sql u Supabase SQL Editoru." }) : null,
         h("div", { class: "video-pair" },
-          mediaSlot("video_url", "Računalo (vodoravni, npr. 1920×1080)", "Koristi se video iz index.html"),
+          mediaSlot("video_url", "Računalo (vodoravni, npr. 1920×1080)", v.slot <= 3 ? "Koristi se video iz index.html" : "Nema videa"),
           hasMobileCol
             ? mediaSlot("video_url_mobile", "Mobitel (uspravni, npr. 1080×1920)", "Nema – na mobitelu se prikazuje video za računalo")
-            : h("p", { class: "hint", style: "margin:0", text: "Za poseban video za mobitel jednom pokreni supabase/update-mobilni-video.sql u Supabase SQL Editoru." })
+            : h("p", { class: "hint", style: "margin:0", text: "Za poseban video za mobitel pokreni supabase/update-prosinac.sql." })
         ),
-        slot > 0 ? h("div", { class: "stack", style: "margin-top:18px" },
-          h("label", null, "Natpis na videu", title),
-          h("label", null, "Link „Discover all the projects” vodi na", cat),
-          h("button", { class: "btn btn-sm", style: "align-self:flex-start", text: "Spremi natpis", onclick: async () => {
-            try { await saveRow({}); toast("Spremljeno."); } catch (e) { toast("Greška: " + errText(e), true); }
+        !isIntro ? h("div", { class: "stack", style: "margin-top:18px" },
+          h("label", null, "Naslov na videu (isti naslov je i u izborniku)", title),
+          h("label", null, "Gumb „Discover all the projects” vodi na", cat),
+          h("button", { class: "btn btn-sm", style: "align-self:flex-start", text: "Spremi naslov i link", onclick: async () => {
+            try { await saveRow({}); toast("Spremljeno."); refresh(); } catch (e) { toast("Greška: " + errText(e), true); }
           } })
         ) : null
       ));
-    }
-    view.append(h("div", { class: "box" }, h("h2", { text: "Videi (scena s kategorijama)" }),
-      h("p", { class: "hint", style: "margin:-6px 0 18px", text: "Preporuka: MP4 (H.264), do ~50 MB po videu. Za svaki video možeš staviti posebnu verziju za mobitel (uspravnu) – ako je nema, mobitel prikazuje verziju za računalo. Prvi video je uvodni, ostala tri imaju natpis i link." }),
-      vbox));
+    });
+    const addBtn = h("button", { class: "btn btn-primary", type: "button", text: "+ Dodaj video", onclick: async () => {
+      const slot = Math.max(0, ...rows.map((r) => r.slot)) + 1;
+      try {
+        await q(sb.from("home_videos").upsert(rowData({ slot, title: "NOVI VIDEO", category_slug: "", video_url: "", video_url_mobile: "", enabled: true })));
+        toast("Dodan novi video – upiši naslov i učitaj video."); refresh();
+      } catch (e) { toast("Greška: " + errText(e), true); }
+    } });
+    view.append(h("div", { class: "box" }, h("h2", { text: "Videi na naslovnici" }),
+      h("p", { class: "hint", style: "margin:-6px 0 18px", text: "Svaki video možeš uključiti ili isključiti. Uključeni videi s naslovom automatski se pojave i u izborniku, istim redom. Svi videi (i novi) imaju isti prijelaz. Preporuka: MP4 (H.264), do ~50 MB; za mobitel možeš staviti uspravnu verziju." }),
+      vbox,
+      h("div", { style: "margin-top:18px" }, addBtn)));
 
     /* ---- slike luka ---- */
     const items = wheel.slice();
@@ -1123,39 +1192,135 @@
   /* =========================================================
      POSTAVKE – kontakt podaci, footer, cookie, naslovi
      ========================================================= */
-  views.settings = async function () {
-    const st = await loadPage("settings");
+  /* =========================================================
+     TEKSTOVI STRANICE – sve što nije u drugim tabovima
+     (ključ = data-t="…" u HTML-u; prazno polje = ostaje tekst iz HTML-a)
+     ========================================================= */
+  const TEXTS = {
+    footer: [
+      ["f_contact", "Naslov stupca s kontaktom", "Contact"],
+      ["f_location", "Naslov stupca s lokacijom", "Location"],
+      ["f_pages", "Naslov stupca sa stranicama", "Pages"],
+      ["f_follow", "Naslov stupca s ikonicama", "Follow"],
+      ["terms", "Link dolje desno (tekst)", "Terms & Conditions"],
+      ["terms_url", "Link dolje desno (adresa)", "#terms"]
+    ],
+    nav: [
+      ["nav_about", "Link na About (footer, izbornik, donja traka)", "About"],
+      ["nav_services", "Link na Services", "Services"],
+      ["nav_contact", "Link na Contact", "Contact"],
+      ["menu_open", "Gumb izbornika", "MENU"],
+      ["menu_close", "Gumb za zatvaranje izbornika", "CLOSE"],
+      ["cta_projects", "Gumb na videima naslovnice", "Discover all the projects"]
+    ],
+    contact: [
+      ["c_email", "Oznaka „Email” (lijevo)", "Email"],
+      ["c_phone", "Oznaka „Phone” (lijevo)", "Phone"],
+      ["c_location", "Oznaka „Location” (lijevo)", "Location"],
+      ["cf_name", "Polje: ime i prezime", "Full name"],
+      ["cf_email", "Polje: email", "Email"],
+      ["cf_phone", "Polje: mobitel", "Phone"],
+      ["cf_service", "Polje: usluga", "Service you're interested in"],
+      ["cf_message", "Polje: poruka", "Message"],
+      ["cf_optional", "Oznaka „neobavezno”", "(optional)"],
+      ["cf_send", "Gumb za slanje", "Send"]
+    ],
+    cookie: [
+      ["cookie_accept", "Gumb „prihvati”", "Accept"],
+      ["cookie_decline", "Gumb „odbij”", "Decline"]
+    ]
+  };
+  const SEO_PAGES = [["home", "Naslovnica"], ["about", "About"], ["services", "Services"], ["projects", "Projects"], ["contact", "Contact"]];
+
+  // dio postavki: učita svježe, promijeni samo svoja polja, spremi (da se tabovi ne prepisuju)
+  async function saveSettingsPart(topKeys, textKeys, st, withSeo) {
+    const fresh = await loadPage("settings");
+    topKeys.forEach((k) => { fresh[k] = st[k]; });
+    fresh.texts = Object.assign({}, fresh.texts || {});
+    textKeys.forEach((k) => { fresh.texts[k] = (st.texts || {})[k] || ""; });
+    if (withSeo) fresh.seo = st.seo || {};
+    await savePage("settings", fresh);
+  }
+  function settingsForm(st) {
+    st.texts = st.texts || {};
     const F = (label, key, hint, rows) => h("label", null, label,
       rows ? txtArea(st, key, rows) : txtInput(st, key),
       hint ? h("span", { class: "hint", text: hint }) : null);
+    const T = ([key, label, def]) => h("label", null, label, txtInput(st.texts, key, def));
+    const textBox = (title, list, hint) => h("div", { class: "box stack" }, h("h2", { text: title }),
+      hint ? h("p", { class: "hint", style: "margin:-8px 0 0", text: hint }) : null,
+      h("div", { class: "grid-2" }, list.map(T)));
+    return { F, T, textBox };
+  }
+
+  /* ---------- FOOTER ---------- */
+  views.footer = async function () {
+    const st = await loadPage("settings");
+    const { F, textBox } = settingsForm(st);
+    const TOP = ["phone", "email", "address", "instagram", "linkedin", "copyright"];
+    const TXT = TEXTS.footer.map((x) => x[0]).concat(["nav_about", "nav_services", "nav_contact"]);
+    async function save() {
+      const b = busy();
+      try { await saveSettingsPart(TOP, TXT, st); toast("Footer spremljen."); }
+      catch (e) { toast("Greška: " + errText(e), true); } finally { b.done(); }
+    }
+    view.textContent = "";
+    view.append(
+      h("div", { class: "view-head" }, h("h1", { text: "Footer" }),
+        h("div", { class: "tools" }, h("button", { class: "btn btn-primary", text: "Spremi footer", onclick: save }))),
+      h("div", { class: "box stack" },
+        h("h2", { text: "Kontakt podaci" }),
+        h("p", { class: "hint", style: "margin:-8px 0 0", text: "Prikazuju se u footeru na svim stranicama i na stranici Contact." }),
+        h("div", { class: "row" }, F("Broj mobitela", "phone", "Prazno = sakrij"), F("Email", "email")),
+        F("Lokacija", "address", "npr. Osijek (novi red = prijelom retka)", 2),
+        F("Instagram link", "instagram", "Cijeli link, npr. https://www.instagram.com/agency.redo – prazno = sakrij ikonicu"),
+        F("LinkedIn link", "linkedin", "Cijeli link, npr. https://www.linkedin.com/company/agency-redo – prazno = sakrij ikonicu"),
+        F("Tekst dolje lijevo (iza © godine)", "copyright")
+      ),
+      textBox("Naslovi i linkovi u footeru", TEXTS.footer.concat(TEXTS.nav.slice(0, 3)),
+        "Prazno = ostaje zadani tekst (sivo u polju). Piši na engleskom – hrvatski prijevod upiši u tabu Prijevodi."),
+      h("button", { class: "btn btn-primary", text: "Spremi footer", onclick: save })
+    );
+  };
+
+  /* ---------- POSTAVKE (ostali tekstovi + SEO) ---------- */
+  views.settings = async function () {
+    const st = await loadPage("settings");
+    st.seo = st.seo || {};
+    const { F, textBox } = settingsForm(st);
+    const TOP = ["contact_title", "projects_title", "cookie_text"];
+    const TXT = TEXTS.nav.slice(3).map((x) => x[0]).concat(TEXTS.contact.map((x) => x[0]), TEXTS.cookie.map((x) => x[0]));
+    async function save() {
+      const b = busy();
+      try { await saveSettingsPart(TOP, TXT, st, true); toast("Postavke spremljene."); }
+      catch (e) { toast("Greška: " + errText(e), true); } finally { b.done(); }
+    }
+    const seoBox = h("div", { class: "box stack" }, h("h2", { text: "SEO – kako stranica izgleda na Googleu" }),
+      h("p", { class: "hint", style: "margin:-8px 0 0", text: "Prazno = ostaje zadani naslov i opis. Naslov do ~60 znakova, opis do ~155 znakova, s ključnim riječima (npr. „Osijek”, „izrada web stranica”)." }),
+      SEO_PAGES.map(([pg, name]) => {
+        st.seo[pg] = st.seo[pg] || {};
+        return h("div", { class: "rep" },
+          h("strong", { text: name }),
+          h("label", null, "Naslov (title)", txtInput(st.seo[pg], "title")),
+          h("label", null, "Opis (description)", txtArea(st.seo[pg], "description", 2)));
+      }));
     view.textContent = "";
     view.append(
       h("div", { class: "view-head" }, h("h1", { text: "Postavke" }),
         h("div", { class: "tools" }, h("button", { class: "btn btn-primary", text: "Spremi postavke", onclick: save }))),
+      h("p", { class: "hint", style: "margin:-10px 0 20px", text: "Kontakt podaci, Instagram, LinkedIn i tekstovi footera su u tabu Footer." }),
       h("div", { class: "box stack" },
-        h("h2", { text: "Kontakt podaci" }),
-        h("p", { class: "hint", style: "margin:-8px 0 0", text: "Prikazuju se u footeru na svim stranicama i na stranici Contact." }),
-        h("div", { class: "row" },
-          F("Broj mobitela", "phone", "Prazno = sakrij"),
-          F("Email", "email", "Na ovaj mail se otvara i ikonica maila")),
-        F("Lokacija", "address", "npr. Osijek (novi red = prijelom retka)", 2),
-        F("Instagram link", "instagram", "Cijeli link, npr. https://www.instagram.com/agency.redo – prazno = sakrij ikonicu"),
-        F("LinkedIn link", "linkedin", "Cijeli link, npr. https://www.linkedin.com/company/agency-redo – prazno = sakrij ikonicu")
-      ),
-      h("div", { class: "box stack" },
-        h("h2", { text: "Tekstovi" }),
+        h("h2", { text: "Naslovi" }),
         F("Naslov na stranici Contact", "contact_title", "Novi red = prijelom", 3),
         F("Naslov stranice Projects", "projects_title"),
-        F("Tekst u footeru (iza © godine)", "copyright"),
         F("Cookie obavijest", "cookie_text", null, 2)
       ),
+      textBox("Izbornik i gumbi", TEXTS.nav.slice(3), "Prazno = ostaje zadani tekst. Piši na engleskom – hrvatski prijevod upiši u tabu Prijevodi."),
+      textBox("Kontakt forma", TEXTS.contact),
+      textBox("Cookie gumbi", TEXTS.cookie),
+      seoBox,
       h("button", { class: "btn btn-primary", text: "Spremi postavke", onclick: save })
     );
-    async function save() {
-      const b = busy();
-      try { await savePage("settings", st); toast("Postavke spremljene."); }
-      catch (e) { toast("Greška: " + errText(e), true); } finally { b.done(); }
-    }
   };
 
   /* =========================================================
@@ -1178,7 +1343,7 @@
     const pairs = Object.assign({}, (trRow[0] && trRow[0].data && trRow[0].data.pairs) || {});
 
     // skupi sve tekstove (grupirano po mjestu gdje se pojavljuju)
-    const SKIP_KEY = /(url|link|slug|^id$|email|phone|instagram|created|sort|year|video|cover|gallery|website|columns|^clients?$)/i;
+    const SKIP_KEY = /(url|link|slug|^id$|email|phone|instagram|created|sort|year|video|cover|gallery|website|columns|^clients?$|^seo$|_url$)/i;
     const groups = [];
     const seen = new Set();
     function group(name) { const g = { name, items: [] }; groups.push(g); return g; }

@@ -275,3 +275,18 @@ input:focus, select:focus, textarea:focus { border-bottom-color: #000; }
 /* ---------- naslovnica: video za računalo + mobitel ---------- */
 .video-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
 @media (max-width: 760px) { .video-pair { grid-template-columns: 1fr; } }
+
+/* ---------- naslovnica: lista videa ---------- */
+.videos.videos-list { grid-template-columns: 1fr; }
+.video-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.video-head h2 { margin: 0; }
+.video-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.video-tools .switch { margin-right: 8px; }
+.box.is-off .video-pair, .box.is-off .stack { opacity: .45; }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; }
+@media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } }
+
+/* zaključane boje (isto u light i dark modu) */
+:root { color-scheme: only light; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: only light; } }
