@@ -473,13 +473,13 @@ body.menu-open .menu-icon i:nth-child(2) { top: 5px; transform: rotate(-35deg); 
   -webkit-text-fill-color: transparent;
   -webkit-text-stroke: 1.2px rgba(255,255,255,.85);
   filter: drop-shadow(0 6px 22px rgba(0,0,0,.28));
-  font-size: clamp(34px, 6vw, 112px);
-  -webkit-text-stroke-width: clamp(1px, .1vw, 2px);
+  font-size: clamp(26px, 3.6vw, 64px);
+  -webkit-text-stroke-width: 1px;
   max-width: 78%;
   overflow-wrap: anywhere;
 }
 @media (max-width: 768px) {
-  .category-caption h3 { font-size: 8.4vw; max-width: 100%; }
+  .category-caption h3 { font-size: 6.4vw; max-width: 100%; }
 }
 .category-caption .cta { color: #fff; }
 
