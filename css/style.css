@@ -464,6 +464,23 @@ body.menu-open .menu-icon i:nth-child(2) { top: 5px; transform: rotate(-35deg); 
   color: #fff;
   text-transform: uppercase;
 }
+/* "stakleni" naslovi – video se vidi kroz slova */
+.category-caption h3 {
+  color: rgba(255,255,255,.12);
+  background: linear-gradient(135deg, rgba(255,255,255,.75) 0%, rgba(255,255,255,.12) 38%, rgba(255,255,255,.05) 55%, rgba(255,255,255,.5) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1.2px rgba(255,255,255,.85);
+  filter: drop-shadow(0 6px 22px rgba(0,0,0,.28));
+  font-size: clamp(34px, 6vw, 112px);
+  -webkit-text-stroke-width: clamp(1px, .1vw, 2px);
+  max-width: 78%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 768px) {
+  .category-caption h3 { font-size: 8.4vw; max-width: 100%; }
+}
 .category-caption .cta { color: #fff; }
 
 @media (max-width: 768px) {
@@ -1272,4 +1289,38 @@ body.is-locked-view { overflow: hidden; }
   padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0 0 0 0);
   white-space: nowrap; border: 0;
+}
+
+/* =========================================================
+   PROJEKT – prikaz na računalu (mobitel ostaje kakav je)
+   ========================================================= */
+@media (min-width: 769px) {
+  .pv-inner { max-width: 1280px; margin: 0 auto; }
+  /* naslovna: cijela slika, ali najviše ~78% visine ekrana */
+  .pv-hero { display: flex; justify-content: center; background: #f4f4f4; }
+  .pv-hero img, .pv-hero video { width: auto; max-width: 100%; max-height: 78vh; object-fit: contain; }
+  /* galerija: 3 stupca "zidić" – svaka slika u svom omjeru, bez praznina */
+  .pv-gallery { display: block; column-count: 3; column-gap: 16px; }
+  .pv-gallery figure { break-inside: avoid; margin: 0 0 16px; }
+  .pv-gallery > figure:last-child:nth-child(odd) { grid-column: auto; }
+  .pv-gallery img, .pv-gallery video { max-height: 80vh; object-fit: cover; }
+  .pv-videos .pv-video:not(.is-short) { max-width: 1000px; }
+}
+@media (min-width: 769px) and (max-width: 1100px) {
+  .pv-gallery { column-count: 2; }
+}
+body.no-categories .wheel-section { margin-top: 0; }
+
+/* =========================================================
+   ZAKLJUČANE BOJE – stranica izgleda isto u light i dark modu.
+   Meta "color-scheme: light dark" + ovaj blok govore pregledniku
+   (Chrome, Samsung Internet…) da stranica sama rješava tamni način,
+   pa ne "izvrće" boje. A "tamni" izgled je isti kao svijetli.
+   ========================================================= */
+:root { color-scheme: only light; }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: only light; }
+  html { background: #000; }
+  html:has(body.inner-page) { background: #fff; }
+  img, video { filter: none; }
 }
