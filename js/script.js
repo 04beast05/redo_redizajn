@@ -390,9 +390,18 @@
   const captions = $$(".category-caption");
   const disp = $("#liquid-disp");
   const turb = $("#liquid-turb");
-  // točke prijelaza: uvod -> advertising -> cinema -> experience
-  const T = [0.1, 0.42, 0.74];
-  const TW = 0.07; // širina prijelaza
+  // točke prijelaza – računaju se prema broju videa (može ih biti koliko god)
+  // svaki video dobije ~1 ekran skrolanja, prijelaz je uvijek isti "tekući" efekt
+  const CAT_L = catLayers.length;
+  const CAT_RANGE = CAT_L > 1 ? 32 + (CAT_L - 2) * 102 + 83 : 90; // u vh
+  const T = [];
+  for (let i = 0; i < CAT_L - 1; i++) T.push((32 + i * 102) / CAT_RANGE);
+  const TW = Math.min(0.07, 0.07 * 319 / CAT_RANGE * 1.6); // širina prijelaza
+  function sizeCategories() {
+    if (!catSection) return;
+    const r = isMobile() ? CAT_RANGE * 0.82 : CAT_RANGE;
+    catSection.style.height = (r + 100) + "vh";
+  }
   let catActiveVideo = null;
   let catMuted = true, catPaused = false;
 
@@ -409,7 +418,7 @@
     for (let i = 0; i < T.length; i++) {
       if (p >= T[i] - TW / 2) { from = i; to = i + 1; mix = clamp((p - (T[i] - TW / 2)) / TW); }
     }
-    if (p < T[0] - TW / 2) { from = 0; to = 0; mix = 0; }
+    if (!T.length || p < T[0] - TW / 2) { from = 0; to = 0; mix = 0; }
     if (mix >= 1) { from = to; mix = 0; }
     liquid = Math.sin(Math.PI * mix);
 
@@ -447,8 +456,9 @@
 
     // natpisi – putuju od dna prema vrhu dok je kategorija aktivna
     captions.forEach((c, idx) => {
-      const k = idx + 1;
-      const s = T[k - 1];
+      // kojem videu pripada natpis (data-layer; stari HTML: data-index)
+      const k = c.dataset.layer != null ? Number(c.dataset.layer) : (c.dataset.index != null ? Number(c.dataset.index) : idx + 1);
+      const s = k > 0 ? T[k - 1] : -0.02;
       const e = k < T.length ? T[k] : 1.02;
       const u = clamp((p - s) / (e - s));
       const y = lerp(vh * (isMobile() ? 0.78 : 0.8), vh * 0.14, u);
@@ -668,7 +678,7 @@
     const p = readProject(card);
     const pv = projectView;
     $(".pv-title", pv).textContent = p.title || "";
-    $(".pv-meta", pv).textContent = [p.category, p.subtitle !== p.category ? p.subtitle : "", p.year].filter(Boolean).join(" / ");
+    $(".pv-meta", pv).textContent = [p.category, p.subtitle !== p.category ? p.subtitle : "", p.year, p.tag].filter(Boolean).join(" / ");
 
     // podaci: klijent, lokacija, godina, web
     const facts = $(".pv-facts", pv);
@@ -925,6 +935,7 @@
     vw = window.innerWidth;
     vh = window.innerHeight;
     if (wheelSection) layoutWheel();
+    sizeCategories();
     layoutRing();
   }
   window.addEventListener("resize", onResize);

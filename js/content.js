@@ -146,27 +146,68 @@
     });
   }
 
+  // videi na naslovnici – koliko god ih je u adminu, svaki se može uključiti/isključiti.
+  // Svi dobiju isti "tekući" prijelaz (računa ga js/script.js prema broju videa).
+  const isOn = (r) => r.enabled !== false;
   function renderVideos(rows) {
     if (!rows || !rows.length) return;
-    const layers = $$("#cat-layers .cat-media");
-    const caps = $$(".category-caption");
-    // na mobitelu (uski ekran) koristi se uspravni video ako postoji
+    rows = rows.slice().sort((a, b) => a.slot - b.slot);
+    const section = $("#categories");
+    const wrap = $("#cat-layers");
+    const capWrap = $("#cat-captions");
+    if (!section || !wrap || !capWrap) return;
+    const htmlLayers = $$(".cat-media", wrap);           // videi iz index.html (rezerva)
+    const tmpl = $(".category-caption", capWrap);        // predložak natpisa (s gumbom)
     const mobile = window.matchMedia("(max-width: 768px)").matches;
-    rows.forEach((r) => {
-      const layer = layers[r.slot];
+    const shown = rows.filter(isOn);
+    if (!shown.length) { section.remove(); document.body.classList.add("no-categories"); return; }
+    wrap.textContent = "";
+    capWrap.textContent = "";
+    shown.forEach((r, i) => {
       const url = (mobile && r.video_url_mobile) || r.video_url;
-      if (layer && url) {
-        layer.textContent = "";
-        const v = el("video", { src: url, muted: "", loop: "", autoplay: "", playsinline: "", preload: "auto" });
+      let layer;
+      if (url) {
+        layer = el("div", { class: "cat-media ph", "data-label": (r.title || "Video") + " (loop)" });
+        const v = el("video", { src: url, muted: "", loop: "", autoplay: "", playsinline: "", preload: i === 0 ? "auto" : "metadata" });
         v.muted = true;
         layer.appendChild(v);
+      } else if (htmlLayers[r.slot]) {
+        layer = htmlLayers[r.slot];
+      } else {
+        layer = el("div", { class: "cat-media ph", "data-label": (r.title || "Video") + " (loop)" });
       }
-      const cap = r.slot >= 1 ? caps[r.slot - 1] : null;
-      if (cap) {
-        if (r.title) $("h3", cap).textContent = r.title;
-        if (r.category_slug) $("a.cta", cap).setAttribute("href", "projects.html#" + r.category_slug);
+      layer.classList.toggle("is-active", i === 0);
+      layer.style.opacity = "";
+      wrap.appendChild(layer);
+      // natpis (uvodni video, slot 0, nema natpis)
+      if (r.slot > 0 && r.title) {
+        let cap;
+        if (tmpl) {
+          cap = tmpl.cloneNode(true);
+          $("h3", cap).textContent = r.title;
+        } else {
+          cap = el("div", { class: "category-caption" }, [el("h3", { text: r.title }), el("a", { class: "cta", href: "projects.html" }, [el("span", { class: "label", "data-t": "cta_projects", text: "Discover all the projects" })])]);
+        }
+        cap.removeAttribute("data-index");
+        cap.dataset.layer = String(i);
+        const a = $("a.cta", cap);
+        if (a) a.setAttribute("href", r.category_slug ? "projects.html#" + r.category_slug : "projects.html");
+        capWrap.appendChild(cap);
       }
     });
+  }
+
+  // izbornik (na svim stranicama) = uključeni videi s naslovom, istim redom
+  function renderMenu(rows) {
+    const ul = $(".menu-main");
+    if (!ul || !rows || !rows.length) return;
+    const items = rows.slice().sort((a, b) => a.slot - b.slot).filter((r) => isOn(r) && r.slot > 0 && r.title);
+    if (!items.length) return;
+    ul.textContent = "";
+    items.forEach((r) => ul.appendChild(el("li", null, [el("a", {
+      href: r.category_slug ? "projects.html#" + r.category_slug : "projects.html",
+      text: r.title.toUpperCase()
+    })])));
   }
 
   /* =========================================================
@@ -184,7 +225,7 @@
       if (!items.length) return;
       const grid = el("div", { class: "project-grid", "data-stagger": "" });
       items.forEach((p) => {
-        const meta = [p.subtitle, p.year].filter(Boolean).join(" / ");
+        const meta = [p.subtitle, p.year, p.tag].filter(Boolean).join(" / ");
         const media = el("div", { class: "pc-media ph", "data-label": p.title });
         if (p.cover_url) {
           media.appendChild(isVideo(p.cover_url)
@@ -238,6 +279,19 @@
     if (st.cookie_text) each("cookie", (n) => { n.textContent = st.cookie_text; });
     if (st.contact_title) each("contact-title", (n) => { n.textContent = ""; lines(st.contact_title).forEach((x) => n.appendChild(x)); });
     if (st.projects_title) each("projects-title", (n) => { n.textContent = st.projects_title; });
+    // ostali tekstovi (footer, izbornik, gumbi, kontakt forma, cookie…) – admin → Footer / Postavke
+    const tx = st.texts || {};
+    $$("[data-t]").forEach((n) => { const v = tx[n.dataset.t]; if (v != null && String(v).trim() !== "") n.textContent = v; });
+    $$("[data-t-href]").forEach((n) => { const v = tx[n.dataset.tHref]; if (v && String(v).trim()) n.setAttribute("href", v); });
+    // SEO (naslov i opis stranice za Google)
+    const seo = (st.seo || {})[page] || {};
+    if (seo.title) {
+      document.title = seo.title;
+      $$('meta[property="og:title"], meta[name="twitter:title"]').forEach((m) => m.setAttribute("content", seo.title));
+    }
+    if (seo.description) {
+      $$('meta[name="description"], meta[property="og:description"], meta[name="twitter:description"]').forEach((m) => m.setAttribute("content", seo.description));
+    }
   }
 
   /* =========================================================
@@ -332,9 +386,13 @@
   jobs.push(api("page_content?select=data&key=eq.settings").then(late((r) => applySettings(r[0] && r[0].data))));
   if (wantsHr) jobs.push(api("page_content?select=data&key=eq.translations").then((r) => { i18nPairs = r[0] && r[0].data && r[0].data.pairs; }));
 
+  // videi naslovnice: na naslovnici scena s videima, a na svim stranicama izbornik
+  jobs.push(api("home_videos?select=*&order=slot.asc").then(late((rows) => {
+    if (page === "home") renderVideos(rows);
+    renderMenu(rows);
+  })));
   if (page === "home") {
     jobs.push(api("wheel_images?select=url&order=sort.asc,created_at.asc").then(late(renderWheel)));
-    jobs.push(api("home_videos?select=*&order=slot.asc").then(late(renderVideos)));
     jobs.push(api("page_content?select=data&key=eq.home").then(late((r) => renderHomeText(r[0] && r[0].data))));
   }
   if (page === "projects") {

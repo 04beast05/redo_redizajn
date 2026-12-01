@@ -198,6 +198,15 @@
     "Crisis communication": "Krizna komunikacija",
     "LinkedIn": "LinkedIn",
 
+    "Branding & design": "Branding i dizajn",
+    "Branding\n& design": "Branding\ni dizajn",
+    "Logo & visual identity": "Logotip i vizualni identitet",
+    "Brand guidelines": "Knjiga standarda brenda",
+    "Graphic design": "Grafički dizajn",
+    "Packaging design": "Dizajn ambalaže",
+    "Print & promotional materials": "Tiskani i promotivni materijali",
+    "WEB&APP": "WEB I APLIKACIJE",
+    "WEB & APP": "WEB I APLIKACIJE",
     /* ---------- Projects ---------- */
     "Projects coming soon.": "Projekti uskoro.",
     "Client": "Klijent",
