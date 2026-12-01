@@ -15,9 +15,15 @@
 
   <!-- ======================= PRIJAVA (crna) ======================= -->
   <section class="login" id="login" hidden>
+    <div class="login-mosaic" aria-hidden="true">
+      <div class="lm-col"><img src="../slike/web/_DSC0225.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC4766.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC4359.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC3261.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/f6.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC3899.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC0225.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC4766.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC4359.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC3261.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/f6.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC3899.webp" alt="" loading="lazy" decoding="async"></div>
+      <div class="lm-col"><img src="../slike/web/_DSC0526.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC0520.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC6751.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC4337.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/w8.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC7827.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC0526.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC0520.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC6751.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC4337.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/w8.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC7827.webp" alt="" loading="lazy" decoding="async"></div>
+      <div class="lm-col"><img src="../slike/web/_DSC3682.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC1838.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC2124.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC9142.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC2281.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC9518.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC3682.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC1838.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC2124.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC9142.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC2281.webp" alt="" loading="lazy" decoding="async"><img src="../slike/web/_DSC9518.webp" alt="" loading="lazy" decoding="async"></div>
+    </div>
     <form class="login-box" id="login-form">
       <img class="login-logo" src="../slike/redo_multimediaagency1.png" alt="Agency Redo">
       <h1>Admin</h1>
+      <p class="login-sub">Prijavi se da urediš stranicu.</p>
       <label>Email<input type="email" name="email" autocomplete="username" required></label>
       <label>Lozinka<input type="password" name="password" autocomplete="current-password" required></label>
       <button class="btn btn-primary" type="submit">Prijava</button>
@@ -28,16 +34,22 @@
   <!-- ======================= PANEL (bijeli) ======================= -->
   <section class="panel" id="panel" hidden>
     <aside class="side">
-      <img class="side-logo" src="../slike/redo_multimediaagency1.png" alt="Agency Redo">
-      <nav class="side-nav" id="side-nav">
+      <div class="side-top">
+        <img class="side-logo" src="../slike/redo_multimediaagency1.png" alt="Agency Redo">
+        <button class="burger" id="burger" type="button" aria-label="Izbornik" aria-expanded="false" aria-controls="side-nav"><span></span><span></span></button>
+      </div>
+      <nav class="side-nav" id="side-nav" aria-label="Admin">
+        <p class="nav-group">Stranice</p>
+        <button data-tab="home">Naslovnica</button>
         <button data-tab="projects" class="is-active">Projekti</button>
         <button data-tab="categories">Kategorije</button>
-        <button data-tab="home">Naslovnica</button>
         <button data-tab="about">About</button>
         <button data-tab="services">Services</button>
+        <p class="nav-group">Na svim stranicama</p>
         <button data-tab="footer">Footer</button>
         <button data-tab="settings">Postavke</button>
         <button data-tab="translations">Prijevodi</button>
+        <p class="nav-group">Pošta</p>
         <button data-tab="messages">Poruke</button>
       </nav>
       <div class="side-bottom">
