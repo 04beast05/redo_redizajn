@@ -473,13 +473,7 @@ body.menu-open .menu-icon i:nth-child(2) { top: 5px; transform: rotate(-35deg); 
   -webkit-text-fill-color: transparent;
   -webkit-text-stroke: 1.2px rgba(255,255,255,.85);
   filter: drop-shadow(0 6px 22px rgba(0,0,0,.28));
-  font-size: clamp(26px, 3.6vw, 64px);
-  -webkit-text-stroke-width: 1px;
-  max-width: 78%;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 768px) {
-  .category-caption h3 { font-size: 6.4vw; max-width: 100%; }
+  -webkit-text-stroke-width: .8px;
 }
 .category-caption .cta { color: #fff; }
 
@@ -1324,3 +1318,8 @@ body.no-categories .wheel-section { margin-top: 0; }
   html:has(body.inner-page) { background: #fff; }
   img, video { filter: none; }
 }
+
+/* dodatni tekstovi u projektu (admin → "Dodaj tekst") */
+.pv-custom { margin: 0 0 72px; max-width: 760px; }
+.pv-custom p { margin: 0; font-size: var(--fs-medium); font-weight: 300; line-height: 1.4; white-space: pre-line; }
+@media (max-width: 768px) { .pv-custom { margin-bottom: 48px; } .pv-custom p { font-size: 17px; } }
