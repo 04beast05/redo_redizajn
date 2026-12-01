@@ -742,6 +742,27 @@
     (p.videos || []).forEach((v) => { const n = videoNode(v); if (n) vids.appendChild(n); });
     vids.hidden = !vids.children.length;
 
+    // raspored dijelova + dodatni tekstovi (admin → projekt → "Raspored stranice projekta")
+    const inner = $(".pv-inner", pv);
+    $$(".pv-custom", inner).forEach((n) => n.remove());
+    const parts = {
+      facts: $(".pv-facts", inner), hero: $(".pv-hero", inner), texts: $(".pv-texts", inner),
+      gallery: $(".pv-gallery-main", inner), videos: $(".pv-videos", inner), gallery_extra: $(".pv-gallery-extra", inner)
+    };
+    const content = p.content && typeof p.content === "object" ? p.content : {};
+    (content.texts || []).forEach((t) => {
+      if (!t || !t.id || !(t.title || t.body)) return;
+      const sec = document.createElement("section");
+      sec.className = "pv-custom";
+      if (t.title) { const h = document.createElement("h3"); h.className = "pv-label"; h.textContent = t.title; sec.appendChild(h); }
+      if (t.body) { const para = document.createElement("p"); para.textContent = t.body; sec.appendChild(para); }
+      parts["text:" + t.id] = sec;
+    });
+    const DEFAULT_ORDER = ["facts", "hero", "texts", "gallery", "videos", "gallery_extra"];
+    const order = (Array.isArray(content.order) ? content.order : []).filter((k) => parts[k]);
+    DEFAULT_ORDER.concat(Object.keys(parts)).forEach((k) => { if (!order.includes(k)) order.push(k); });
+    order.forEach((k) => inner.appendChild(parts[k]));
+
     pv.scrollTop = 0;
     pv.classList.add("is-open");
     pv.setAttribute("aria-hidden", "false");

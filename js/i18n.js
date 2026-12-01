@@ -316,7 +316,7 @@
   }
 
   function translateTree(root) {
-    if (!root || lang !== "hr") return;
+    if (!root || !active) return;
     if (root.nodeType === 3) { if (!skipEl(root.parentElement)) translateText(root); return; }
     if (root.nodeType !== 1 || skipEl(root)) return;
     const els = [root].concat(Array.from(root.querySelectorAll("*")));
@@ -361,18 +361,25 @@
   }
 
   let observer = null;
-  function init(extraPairs) {
-    addPairs(extraPairs);
+  let active = false;
+  // pairsHr: tekst → hrvatski, pairsEn: tekst → engleski (oba radi admin automatski)
+  function init(pairsHr, pairsEn) {
     document.documentElement.lang = lang;
     addSwitch();
     if (lang !== "hr") {
       // naslov kartice na engleskom (HTML naslov je hrvatski, zbog Googlea)
       const en = document.querySelector('meta[name="redo:title-en"]');
       if (en && en.content) document.title = en.content;
-      return;
+      // tekstovi koji su u adminu napisani na hrvatskom → engleski
+      map.clear();
+      addPairs(pairsEn);
+      if (!map.size) return;
+    } else {
+      addPairs(pairsHr);
+      const t = tr(document.title);
+      if (t) document.title = t;
     }
-    const t = tr(document.title);
-    if (t) document.title = t;
+    active = true;
     translateTree(document.body);
     // tekst koji se doda kasnije (prozor projekta, poruke forme...)
     if (!observer && "MutationObserver" in window) {

@@ -15,7 +15,7 @@
 
   // prijevod HR / EN (js/i18n.js) – učita se odmah, primijeni prije animacija
   const wantsHr = (() => { try { return localStorage.getItem("redo-lang") !== "en"; } catch (e) { return true; } })();
-  let i18nPairs = null;
+  let i18nPairs = null, i18nPairsEn = null;
   const i18nReady = new Promise((res) => {
     if (window.REDO_I18N) return res();
     const s = document.createElement("script");
@@ -64,7 +64,7 @@
     try { fillRing(); } catch (e) { console.warn("[Redo] prsten:", e); }
     document.querySelectorAll('#ring img[src^="slike/web/"]').forEach(webFallback);
     i18nReady.then(() => {
-      try { if (window.REDO_I18N) window.REDO_I18N.init(i18nPairs); } catch (e) { console.warn("[Redo] prijevod:", e); }
+      try { if (window.REDO_I18N) window.REDO_I18N.init(i18nPairs, i18nPairsEn); } catch (e) { console.warn("[Redo] prijevod:", e); }
       const s = document.createElement("script");
       s.src = "js/script.js";
       document.body.appendChild(s);
@@ -384,7 +384,10 @@
   const catsP = api("categories?select=*&order=sort.asc,name.asc");
   jobs.push(catsP.then(late(renderCategories)));
   jobs.push(api("page_content?select=data&key=eq.settings").then(late((r) => applySettings(r[0] && r[0].data))));
-  if (wantsHr) jobs.push(api("page_content?select=data&key=eq.translations").then((r) => { i18nPairs = r[0] && r[0].data && r[0].data.pairs; }));
+  jobs.push(api("page_content?select=data&key=eq.translations").then((r) => {
+    const d = (r[0] && r[0].data) || {};
+    i18nPairs = d.pairs; i18nPairsEn = d.pairs_en;
+  }));
 
   // videi naslovnice: na naslovnici scena s videima, a na svim stranicama izbornik
   jobs.push(api("home_videos?select=*&order=slot.asc").then(late((rows) => {
