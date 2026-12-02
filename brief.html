@@ -219,13 +219,12 @@
     <!-- lijevo: naslov + koraci -->
     <aside class="brief-side">
       <h1 class="title brief-title">Project brief</h1>
-      <p class="brief-lead">Tell us about your project. The more we know, the better we can prepare – it takes about 10 minutes.</p>
+      <p class="brief-lead">Just click what fits – it takes about 2 minutes.</p>
       <ol class="brief-steps" id="brief-steps">
-        <li data-step="0"><span>About you</span></li>
-        <li data-step="1"><span>The project</span></li>
-        <li data-step="2"><span>Audience &amp; brand</span></li>
-        <li data-step="3"><span>Style</span></li>
-        <li data-step="4"><span>Timeline &amp; details</span></li>
+        <li data-step="0"><span>What you need</span></li>
+        <li data-step="1"><span>Style</span></li>
+        <li data-step="2"><span>Timeline</span></li>
+        <li data-step="3"><span>Contact</span></li>
       </ol>
       <div class="brief-progress" aria-hidden="true"><i id="brief-bar"></i></div>
     </aside>
@@ -233,36 +232,11 @@
     <!-- desno: koraci forme -->
     <form class="brief-form contact-form" id="brief-form" novalidate>
 
-      <!-- 1. O vama -->
+      <!-- 1. Što trebate -->
       <fieldset class="brief-step is-active" data-step="0">
-        <legend class="brief-legend">About you</legend>
+        <legend class="brief-legend">What you need</legend>
         <div class="field">
-          <label for="b-name">Full name</label>
-          <input id="b-name" name="name" type="text" autocomplete="name" required maxlength="120">
-        </div>
-        <div class="field">
-          <label for="b-company">Company / brand</label>
-          <input id="b-company" name="company" type="text" autocomplete="organization" maxlength="160">
-        </div>
-        <div class="field">
-          <label for="b-email">Email</label>
-          <input id="b-email" name="email" type="email" autocomplete="email" required maxlength="160">
-        </div>
-        <div class="field">
-          <label for="b-phone">Phone <span class="opt">(optional)</span></label>
-          <input id="b-phone" name="phone" type="tel" autocomplete="tel" maxlength="40">
-        </div>
-        <div class="field">
-          <label for="b-website">Current website or social media <span class="opt">(optional)</span></label>
-          <input id="b-website" name="website_current" type="text" maxlength="300" placeholder="www… / @…">
-        </div>
-      </fieldset>
-
-      <!-- 2. Projekt -->
-      <fieldset class="brief-step" data-step="1" hidden>
-        <legend class="brief-legend">The project</legend>
-        <div class="field">
-          <span class="field-label" id="lbl-services">What do you need?</span>
+          <span class="field-label" id="lbl-services">What can we do for you? <span class="opt">(pick one or more)</span></span>
           <div class="chips" role="group" aria-labelledby="lbl-services" data-name="services" data-required>
             <label class="chip"><input type="checkbox" value="Web & app development"><span>Web &amp; app development</span></label>
             <label class="chip"><input type="checkbox" value="Branding & design"><span>Branding &amp; design</span></label>
@@ -274,7 +248,7 @@
           </div>
         </div>
         <div class="field">
-          <span class="field-label" id="lbl-type">Type of project</span>
+          <span class="field-label" id="lbl-type">What kind of project is it?</span>
           <div class="chips" role="radiogroup" aria-labelledby="lbl-type" data-name="project_type">
             <label class="chip"><input type="radio" name="project_type_r" value="New project"><span>New project</span></label>
             <label class="chip"><input type="radio" name="project_type_r" value="Redesign / refresh"><span>Redesign / refresh</span></label>
@@ -283,46 +257,19 @@
           </div>
         </div>
         <div class="field">
-          <label for="b-desc">Describe the project in a few sentences</label>
-          <textarea id="b-desc" name="description" rows="3" required maxlength="4000"></textarea>
-        </div>
-        <div class="field">
-          <label for="b-goals">What should the project achieve? <span class="opt">(goals)</span></label>
-          <textarea id="b-goals" name="goals" rows="2" maxlength="3000"></textarea>
-        </div>
-        <div class="field">
-          <label for="b-problem">What isn't working right now? <span class="opt">(optional)</span></label>
-          <textarea id="b-problem" name="problem" rows="2" maxlength="3000"></textarea>
-        </div>
-      </fieldset>
-
-      <!-- 3. Publika i brend -->
-      <fieldset class="brief-step" data-step="2" hidden>
-        <legend class="brief-legend">Audience &amp; brand</legend>
-        <div class="field">
-          <label for="b-audience">Who is it for? <span class="opt">(age, interests, location…)</span></label>
-          <textarea id="b-audience" name="audience" rows="2" maxlength="3000"></textarea>
-        </div>
-        <div class="field">
-          <label for="b-competitors">Competitors or brands you look up to <span class="opt">(names or links)</span></label>
-          <textarea id="b-competitors" name="competitors" rows="2" maxlength="3000"></textarea>
-        </div>
-        <div class="field">
-          <span class="field-label" id="lbl-assets">Do you already have a visual identity?</span>
-          <div class="chips" role="radiogroup" aria-labelledby="lbl-assets" data-name="brand_assets">
-            <label class="chip"><input type="radio" name="brand_assets_r" value="Yes, a complete brand book"><span>Yes, a complete brand book</span></label>
-            <label class="chip"><input type="radio" name="brand_assets_r" value="Logo and colours only"><span>Logo and colours only</span></label>
-            <label class="chip"><input type="radio" name="brand_assets_r" value="No, we're starting from scratch"><span>No, we're starting from scratch</span></label>
+          <span class="field-label" id="lbl-goal">Main goal</span>
+          <div class="chips" role="group" aria-labelledby="lbl-goal" data-name="goals">
+            <label class="chip"><input type="checkbox" value="More customers / sales"><span>More customers / sales</span></label>
+            <label class="chip"><input type="checkbox" value="Brand awareness"><span>Brand awareness</span></label>
+            <label class="chip"><input type="checkbox" value="A fresh, modern look"><span>A fresh, modern look</span></label>
+            <label class="chip"><input type="checkbox" value="Launching something new"><span>Launching something new</span></label>
+            <label class="chip"><input type="checkbox" value="Save time / automate"><span>Save time / automate</span></label>
           </div>
         </div>
-        <div class="field">
-          <label for="b-must">What must stay the same? <span class="opt">(logo, colours, slogan… – optional)</span></label>
-          <textarea id="b-must" name="must_keep" rows="2" maxlength="2000"></textarea>
-        </div>
       </fieldset>
 
-      <!-- 4. Stil -->
-      <fieldset class="brief-step" data-step="3" hidden>
+      <!-- 2. Stil -->
+      <fieldset class="brief-step" data-step="1" hidden>
         <legend class="brief-legend">Style</legend>
         <div class="field">
           <span class="field-label" id="lbl-style">Which style feels like you? <span class="opt">(pick as many as you like)</span></span>
@@ -335,11 +282,22 @@
             <label class="chip"><input type="checkbox" value="Tech / futuristic"><span>Tech / futuristic</span></label>
             <label class="chip"><input type="checkbox" value="Warm / natural"><span>Warm / natural</span></label>
             <label class="chip"><input type="checkbox" value="Retro"><span>Retro</span></label>
-            <label class="chip"><input type="checkbox" value="Artistic / experimental"><span>Artistic / experimental</span></label>
           </div>
         </div>
         <div class="field">
-          <span class="field-label" id="lbl-tone">Tone of voice</span>
+          <span class="field-label" id="lbl-colors">Colours</span>
+          <div class="chips" role="group" aria-labelledby="lbl-colors" data-name="colors">
+            <label class="chip chip-sw"><input type="checkbox" value="Black & white"><span><i style="--a:#000;--b:#fff"></i>Black &amp; white</span></label>
+            <label class="chip chip-sw"><input type="checkbox" value="Neutral / beige"><span><i style="--a:#d8cbb3;--b:#8c7b64"></i>Neutral / beige</span></label>
+            <label class="chip chip-sw"><input type="checkbox" value="Warm tones"><span><i style="--a:#e9573f;--b:#f4b63f"></i>Warm tones</span></label>
+            <label class="chip chip-sw"><input type="checkbox" value="Cool tones"><span><i style="--a:#2f6fdc;--b:#3fb6b0"></i>Cool tones</span></label>
+            <label class="chip chip-sw"><input type="checkbox" value="Earth / green"><span><i style="--a:#556b2f;--b:#a3b18a"></i>Earth / green</span></label>
+            <label class="chip chip-sw"><input type="checkbox" value="Colourful"><span><i style="--a:#ff3fa4;--b:#21c4ff"></i>Colourful</span></label>
+            <label class="chip"><input type="checkbox" value="We already have brand colours"><span>We already have brand colours</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label" id="lbl-tone">How should it sound?</span>
           <div class="chips" role="group" aria-labelledby="lbl-tone" data-name="tone">
             <label class="chip"><input type="checkbox" value="Serious"><span>Serious</span></label>
             <label class="chip"><input type="checkbox" value="Friendly"><span>Friendly</span></label>
@@ -348,34 +306,27 @@
             <label class="chip"><input type="checkbox" value="Expert"><span>Expert</span></label>
           </div>
         </div>
-        <div class="field">
-          <label for="b-words">Three words that should describe the result</label>
-          <input id="b-words" name="three_words" type="text" maxlength="200">
-        </div>
-        <div class="field">
-          <label for="b-colors">Colours you love <span class="opt">(optional)</span></label>
-          <input id="b-colors" name="colors_like" type="text" maxlength="300">
-        </div>
-        <div class="field">
-          <label for="b-colors-no">Colours or styles to avoid <span class="opt">(optional)</span></label>
-          <input id="b-colors-no" name="colors_avoid" type="text" maxlength="300">
-        </div>
-        <div class="field">
-          <label for="b-refs">Examples you like <span class="opt">(links to websites, videos, Instagram…)</span></label>
-          <textarea id="b-refs" name="references" rows="3" maxlength="3000"></textarea>
-        </div>
       </fieldset>
 
-      <!-- 5. Rokovi i ostalo -->
-      <fieldset class="brief-step" data-step="4" hidden>
-        <legend class="brief-legend">Timeline &amp; details</legend>
+      <!-- 3. Rok -->
+      <fieldset class="brief-step" data-step="2" hidden>
+        <legend class="brief-legend">Timeline</legend>
         <div class="field">
-          <label for="b-deadline">When should it be ready? <span class="opt">(optional)</span></label>
-          <input id="b-deadline" name="deadline" type="date">
+          <span class="field-label" id="lbl-when">When do you need it?</span>
+          <div class="chips" role="radiogroup" aria-labelledby="lbl-when" data-name="deadline">
+            <label class="chip"><input type="radio" name="deadline_r" value="As soon as possible"><span>As soon as possible</span></label>
+            <label class="chip"><input type="radio" name="deadline_r" value="Within a month"><span>Within a month</span></label>
+            <label class="chip"><input type="radio" name="deadline_r" value="1–3 months"><span>1–3 months</span></label>
+            <label class="chip"><input type="radio" name="deadline_r" value="Flexible"><span>Flexible</span></label>
+          </div>
         </div>
         <div class="field">
-          <label for="b-dates">Important dates <span class="opt">(launch, event, season… – optional)</span></label>
-          <input id="b-dates" name="key_dates" type="text" maxlength="300">
+          <span class="field-label" id="lbl-assets">Do you already have a logo / visual identity?</span>
+          <div class="chips" role="radiogroup" aria-labelledby="lbl-assets" data-name="brand_assets">
+            <label class="chip"><input type="radio" name="brand_assets_r" value="Yes, complete"><span>Yes, complete</span></label>
+            <label class="chip"><input type="radio" name="brand_assets_r" value="Only a logo"><span>Only a logo</span></label>
+            <label class="chip"><input type="radio" name="brand_assets_r" value="No, starting from scratch"><span>No, starting from scratch</span></label>
+          </div>
         </div>
         <div class="field">
           <span class="field-label" id="lbl-source">How did you hear about us?</span>
@@ -387,9 +338,26 @@
             <label class="chip"><input type="radio" name="source_r" value="Other"><span>Other</span></label>
           </div>
         </div>
+      </fieldset>
+
+      <!-- 4. Kontakt -->
+      <fieldset class="brief-step" data-step="3" hidden>
+        <legend class="brief-legend">Contact</legend>
         <div class="field">
-          <label for="b-notes">Anything else we should know? <span class="opt">(optional)</span></label>
-          <textarea id="b-notes" name="notes" rows="3" maxlength="4000"></textarea>
+          <label for="b-name">Full name</label>
+          <input id="b-name" name="name" type="text" autocomplete="name" required maxlength="120">
+        </div>
+        <div class="field">
+          <label for="b-email">Email</label>
+          <input id="b-email" name="email" type="email" autocomplete="email" required maxlength="160">
+        </div>
+        <div class="field">
+          <label for="b-company">Company / brand <span class="opt">(optional)</span></label>
+          <input id="b-company" name="company" type="text" autocomplete="organization" maxlength="160">
+        </div>
+        <div class="field">
+          <label for="b-notes">Anything else? <span class="opt">(optional – a sentence or a link you like is enough)</span></label>
+          <textarea id="b-notes" name="notes" rows="2" maxlength="4000"></textarea>
         </div>
         <label class="brief-consent">
           <input type="checkbox" name="consent" required>
