@@ -502,7 +502,7 @@
       let k = 0;
       el.textContent = letters.map((c, i) => (i < fixed || c === " " ? c : rest[k++])).join("");
       if (p < 1) requestAnimationFrame(tick);
-      else { el.textContent = final; el._running = false; }
+      else { el.textContent = el.dataset.text || final; el._running = false; }
     };
     requestAnimationFrame(tick);
   }
@@ -637,6 +637,7 @@
     m.src = src;
     if (isVid(src)) { m.muted = true; m.loop = true; m.autoplay = true; m.playsInline = true; }
     else { m.alt = alt || ""; m.loading = "lazy"; m.decoding = "async"; }
+    m.setAttribute("data-no-i18n", ""); // alt = naziv projekta – ne prevodi
     return m;
   }
 
@@ -650,7 +651,7 @@
       '<div class="pv-bar"><span class="pv-meta"></span>' +
       '<button class="pv-close" type="button">CLOSE <span aria-hidden="true">×</span></button></div>' +
       '<article class="pv-inner">' +
-        '<h2 class="pv-title"></h2>' +
+        '<h2 class="pv-title" data-no-i18n></h2>' +
         '<dl class="pv-facts"></dl>' +
         '<div class="pv-hero"></div>' +
         '<div class="pv-texts"></div>' +
@@ -693,6 +694,7 @@
       facts.appendChild(d);
     };
     fact("Client", p.client);
+    { const cd = facts.lastElementChild && facts.lastElementChild.querySelector("dd"); if (p.client && cd) { cd.setAttribute("data-no-i18n", ""); cd.classList.add("pv-client"); } }
     fact("Location", p.location);
     fact("Year", p.year);
     if (p.website_enabled && p.website_url) {

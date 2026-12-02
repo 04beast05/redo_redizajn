@@ -454,7 +454,8 @@
     footer: ["Kontakt podaci i tekstovi u dnu svake stranice.", "../index.html"],
     settings: ["Gumbi, kontakt forma, cookie obavijest i opis stranica za Google.", "../contact.html"],
     translations: ["Hrvatska verzija tekstova – posjetitelj bira jezik gumbom HR / EN.", "../index.html"],
-    messages: ["Poruke poslane preko kontakt forme.", ""]
+    messages: ["Poruke poslane preko kontakt forme.", ""],
+    briefs: ["Briefovi koje klijenti ispune na stranici brief.html. Pošalji im link: redoredizajn.vercel.app/brief.html", "../brief.html"]
   };
   function addViewInfo(tab) {
     const info = VIEW_INFO[tab || current];
@@ -1659,6 +1660,13 @@
     ]);
     const data = (trRow[0] && trRow[0].data) || {};
     const groups = [], seen = new Set();
+    // nazivi projekata i klijenata se NIKAD ne prevode
+    const protect = new Set();
+    const keep = (v) => { if (typeof v === "string" && v.trim()) protect.add(norm(v).toLowerCase()); };
+    projects.forEach((p) => { keep(p.title); keep(p.client); });
+    (((pages.find((r) => r.key === "services") || {}).data || {}).clients || []).forEach(keep);
+    ((DEFAULTS.services && DEFAULTS.services.clients) || []).forEach(keep);
+    protect.forEach((k) => seen.add(k));
     const group = (name) => { const g = { name, items: [] }; groups.push(g); return g; };
     const add = (g, str) => {
       if (typeof str !== "string") return;
@@ -1681,12 +1689,12 @@
     vids.forEach((v) => add(gc, v.title));
     projects.forEach((p) => {
       const g = group("Projekt: " + (p.title || "bez naslova"));
-      ["title", "subtitle", "location", "description", "goal", "tag"].forEach((k) => add(g, p[k]));
+      ["subtitle", "location", "description", "goal", "tag"].forEach((k) => add(g, p[k]));   // naziv projekta se NE prevodi
       ((p.content && p.content.texts) || []).forEach((t) => { add(g, t.title); add(g, t.body); });
     });
     const gs = group("Ostali tekstovi (izbornik, footer, forma…)");
     Object.keys(I.DICT).forEach((k) => add(gs, k));
-    return { groups, data };
+    return { groups, data, protect };
   }
 
   // Google Prevoditelj (besplatno, bez ključa); rezerva: MyMemory
@@ -1708,13 +1716,23 @@
   let trTimer = null, trRunning = null;
   function scheduleTranslate() { clearTimeout(trTimer); trTimer = setTimeout(() => autoTranslate(), 2500); }
   // prevede sve što još nije prevedeno; vraća broj novih prijevoda
+  // makni prijevode naziva projekata / klijenata i linkove upisane kao prijevod
+  function stripProtected(protect, ...objs) {
+    const isLink = (v) => /^(https?:\/\/)?(www\.)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(String(v || "").trim());
+    let n = 0;
+    objs.forEach((o) => Object.keys(o).forEach((k) => {
+      if ((protect && protect.has(I18N().normLines(k).toLowerCase())) || (isLink(o[k]) && !isLink(k))) { delete o[k]; n++; }
+    }));
+    return n;
+  }
   async function autoTranslate(onProgress) {
     if (trRunning) return trRunning;
     trRunning = (async () => {
       const I = I18N(), norm = I.normLines;
       const builtIn = new Set(Object.keys(I.DICT).map((k) => norm(k).toLowerCase()));
-      const { groups, data } = await gatherTexts();
+      const { groups, data, protect } = await gatherTexts();
       const pairs = Object.assign({}, data.pairs), pairsEn = Object.assign({}, data.pairs_en);
+      const stripped = stripProtected(protect, pairs, pairsEn);
       const checked = new Set(data.checked || []);
       const todo = [];
       groups.forEach((g) => g.items.forEach((t) => {
@@ -1738,7 +1756,7 @@
         }
       };
       await Promise.all([worker(), worker(), worker()]);
-      if (added || checked.size !== (data.checked || []).length) {
+      if (added || stripped || checked.size !== (data.checked || []).length) {
         // spoji s najnovijim (da se ne prepišu ručni ispravci)
         const freshRow = await q(sb.from("page_content").select("data").eq("key", "translations"));
         const fresh = (freshRow[0] && freshRow[0].data) || {};
@@ -1747,6 +1765,7 @@
           pairs_en: Object.assign({}, pairsEn, fresh.pairs_en),
           checked: Array.from(checked)
         });
+        stripProtected(protect, out.pairs, out.pairs_en);
         await q(sb.from("page_content").upsert({ key: "translations", data: out, updated_at: new Date().toISOString() }));
       }
       return added;
@@ -1757,8 +1776,10 @@
   views.translations = async function () {
     const I = I18N(), norm = I.normLines;
     const builtIn = new Map(Object.keys(I.DICT).map((k) => [norm(k).toLowerCase(), I.DICT[k]]));
-    const { groups, data } = await gatherTexts();
+    const { groups, data, protect } = await gatherTexts();
     const pairs = Object.assign({}, data.pairs), pairsEn = Object.assign({}, data.pairs_en);
+    // nazivi projekata/klijenata i greškom upisani linkovi (npr. "Website" → "krug.gfos.hr") – makni
+    const strayLinks = stripProtected(protect, pairs, pairsEn);
 
     // ---------- ručni ispravci – spremaju se sami ----------
     let timer = null;
@@ -1774,6 +1795,7 @@
         status.textContent = "Spremljeno"; status.className = "auto-state ok";
       } catch (e) { status.textContent = "Nije spremljeno"; status.className = "auto-state err"; toast("Greška: " + errText(e), true); }
     }
+    if (strayLinks) { save(); toast("Uklonjeni prijevodi naziva projekata/klijenata i pogrešni linkovi."); }
     const changed = () => { status.textContent = "Promjene…"; status.className = "auto-state busy"; clearTimeout(timer); timer = setTimeout(save, 1000); };
 
     // ---------- prikaz ----------
@@ -1856,6 +1878,121 @@
           } })
         )
       ))) : h("p", { class: "empty", text: "Još nema poruka." })
+    );
+  };
+  /* =========================================================
+     BRIEFOVI (brief.html) – pregled + PDF
+     ========================================================= */
+  function loadScript(src) {
+    return new Promise((ok, fail) => {
+      if (document.querySelector('script[src="' + src + '"]')) return ok();
+      const sc = document.createElement("script");
+      sc.src = src; sc.onload = ok; sc.onerror = () => fail(new Error("Ne mogu učitati " + src));
+      document.head.appendChild(sc);
+    });
+  }
+  const fmtA = (a) => (Array.isArray(a) ? a.join(", ") : String(a || ""));
+  const briefItems = (b) => (b.data && Array.isArray(b.data.items) ? b.data.items : []);
+  const briefFile = (b) => "brief-" + String(b.company || b.name || "klijent").toLowerCase()
+    .normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") +
+    "-" + new Date(b.created_at).toISOString().slice(0, 10) + ".pdf";
+
+  // izgled PDF-a: crno-bijelo, kao stranica
+  function briefSheet(b) {
+    const wrap = h("div", { class: "brief-pdf" });
+    wrap.style.cssText = "width:794px;box-sizing:border-box;padding:46px 60px;background:#fff;color:#000;font:13px/1.45 Helvetica,Arial,sans-serif";
+    const head = h("div");
+    head.style.cssText = "display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:14px;margin-bottom:22px";
+    const left = h("div");
+    const t1 = h("div", { text: "PROJECT BRIEF" }); t1.style.cssText = "font-size:11px;letter-spacing:.14em;color:#777;margin-bottom:6px";
+    const t2 = h("div", { text: b.company || b.name || "" }); t2.style.cssText = "font-size:28px;font-weight:700;line-height:1.05";
+    left.append(t1, t2);
+    const right = h("div"); right.style.cssText = "text-align:right;font-size:11px;color:#555;line-height:1.5";
+    right.append(h("div", { text: "Agency Redo" }), h("div", { text: new Date(b.created_at).toLocaleString("hr-HR") }));
+    head.append(left, right);
+    wrap.append(head);
+    let sec = null;
+    briefItems(b).forEach((it) => {
+      if (it.section !== sec) {
+        sec = it.section;
+        const sh = h("div", { text: sec.toUpperCase() });
+        sh.style.cssText = "font-size:11px;letter-spacing:.14em;font-weight:700;margin:22px 0 8px;padding-top:10px;border-top:1px solid #ddd";
+        wrap.append(sh);
+      }
+      const row = h("div"); row.style.cssText = "display:flex;gap:18px;padding:6px 0;page-break-inside:avoid";
+      const q = h("div", { text: it.q }); q.style.cssText = "flex:0 0 210px;color:#666;font-size:12px";
+      const a = h("div", { text: fmtA(it.a) }); a.style.cssText = "flex:1;white-space:pre-wrap;word-break:break-word";
+      row.append(q, a); wrap.append(row);
+    });
+    return wrap;
+  }
+  async function downloadBriefPdf(b, btn) {
+    const old = btn.textContent; btn.disabled = true; btn.textContent = "Pripremam PDF…";
+    try {
+      await loadScript("https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js");
+      const sheet = briefSheet(b);
+      const holder = h("div"); holder.style.cssText = "position:absolute;left:0;top:0;width:794px;background:#fff;z-index:-9999;pointer-events:none";
+      holder.append(sheet); document.body.append(holder);
+      await window.html2pdf().set({
+        margin: [8, 0, 10, 0], filename: briefFile(b),
+        image: { type: "jpeg", quality: 0.95 },
+        html2canvas: { scale: 2, backgroundColor: "#ffffff", scrollX: 0, scrollY: 0 },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        pagebreak: { mode: ["css", "legacy"] }
+      }).from(sheet).save();
+      holder.remove();
+    } catch (e) { toast("PDF nije uspio: " + errText(e), true); }
+    btn.disabled = false; btn.textContent = old;
+  }
+
+  views.briefs = async function () {
+    let rows;
+    try { rows = await q(sb.from("briefs").select("*").order("created_at", { ascending: false }).limit(500)); }
+    catch (e) {
+      view.textContent = "";
+      view.append(h("div", { class: "view-head" }, h("h1", { text: "Briefovi" })),
+        h("p", { class: "empty", text: "Tablica „briefs” još ne postoji. U Supabaseu (SQL Editor → New query) pokreni datoteku supabase/update-brief.sql pa osvježi ovu stranicu." }));
+      return;
+    }
+    const unread = rows.filter((b) => !b.read).length;
+    view.textContent = "";
+    view.append(
+      h("div", { class: "view-head" }, h("h1", { text: "Briefovi (" + rows.length + ")" + (unread ? " · " + unread + " novo" : "") })),
+      rows.length ? h("div", null, rows.map((b) => {
+        const body = h("div", { class: "brief-body" });
+        let sec = null;
+        briefItems(b).forEach((it) => {
+          if (it.section !== sec) { sec = it.section; body.append(h("p", { class: "brief-sec", text: sec })); }
+          body.append(h("div", { class: "brief-row" }, h("span", { text: it.q }), h("p", { text: fmtA(it.a) })));
+        });
+        const card = h("details", { class: "msg brief-card" + (b.read ? "" : " is-new") },
+          h("summary", null,
+            h("div", { class: "msg-top" },
+              h("b", { text: (b.company ? b.company + " – " : "") + (b.name || "") }),
+              h("span", { text: new Date(b.created_at).toLocaleString("hr-HR") })),
+            h("p", { class: "msg-info" }, h("span", { class: "brief-dot", text: b.read ? "" : "Novo" }), b.email || "", b.services ? " · " + b.services : "")),
+          body,
+          h("div", { class: "media-actions" },
+            h("button", { class: "btn btn-sm btn-primary", type: "button", text: "Preuzmi PDF", onclick: (e) => downloadBriefPdf(b, e.currentTarget) }),
+            b.email ? h("a", { class: "btn btn-sm", href: "mailto:" + b.email + "?subject=" + encodeURIComponent("Re: vaš brief – Agency Redo"), text: "Odgovori" }) : null,
+            h("button", { class: "btn btn-sm", type: "button", text: b.read ? "Označi kao novo" : "Označi kao pročitano", onclick: async () => {
+              try { await q(sb.from("briefs").update({ read: !b.read }).eq("id", b.id)); refresh(); } catch (e) { toast("Greška: " + errText(e), true); }
+            } }),
+            h("button", { class: "btn btn-sm btn-danger", type: "button", text: "Obriši", onclick: async () => {
+              if (!confirm("Obrisati brief? Ovo se ne može poništiti.")) return;
+              try { await q(sb.from("briefs").delete().eq("id", b.id)); toast("Brief obrisan."); refresh(); }
+              catch (e) { toast("Greška: " + errText(e), true); }
+            } })
+          )
+        );
+        card.addEventListener("toggle", async () => {
+          if (card.open && !b.read) {
+            b.read = true; card.classList.remove("is-new"); const dot = card.querySelector(".brief-dot"); if (dot) dot.textContent = "";
+            try { await q(sb.from("briefs").update({ read: true }).eq("id", b.id)); } catch (e) {}
+          }
+        }, { once: false });
+        return card;
+      })) : h("p", { class: "empty", text: "Još nema briefova. Pošalji klijentu link na brief.html." })
     );
   };
 })();

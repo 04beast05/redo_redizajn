@@ -78,7 +78,7 @@ create table if not exists public.wheel_images (
 
 -- ---------- NASLOVNICA: 4 videa (0 = uvodni, 1–3 = kategorije) ----------
 create table if not exists public.home_videos (
-  slot int primary key check (slot between 0 and 3),
+  slot int primary key check (slot >= 0),
   video_url text not null default '',
   title text not null default '',
   category_slug text not null default ''
@@ -172,7 +172,7 @@ create policy "media admin delete" on storage.objects
 -- =========================================================
 insert into public.categories (slug, name, sort) values
   ('web-app-development', 'Web & app development', 1),
-  ('software-design', 'Software design', 2),
+  ('branding-design', 'Branding & design', 2),
   ('photo-video-production', 'Photo/video production', 3),
   ('social-media-management', 'Social media management', 4),
   ('marketing', 'Marketing', 5),
@@ -224,3 +224,46 @@ create policy "public insert" on public.contact_messages
   );
 
 notify pgrst, 'reload schema';
+
+-- ---------- poseban video za mobitel na naslovnici ----------
+alter table public.home_videos add column if not exists video_url_mobile text default '';
+
+-- ---------- prosinac 2026: uključi/isključi video, oznaka projekta ----------
+alter table public.home_videos add column if not exists enabled boolean not null default true;
+alter table public.projects add column if not exists tag text default '';
+alter table public.projects add column if not exists content jsonb default '{}'::jsonb;
+
+-- ---------- BRIEFOVI (brief.html) ----------
+create table if not exists public.briefs (
+  id         bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  name       text not null check (char_length(name) between 1 and 120),
+  email      text not null check (char_length(email) between 3 and 160 and email like '%@%.%'),
+  company    text default '' check (char_length(company) <= 160),
+  services   text default '' check (char_length(services) <= 400),
+  lang       text default 'hr' check (char_length(lang) <= 5),
+  data       jsonb not null default '{}'::jsonb check (pg_column_size(data) < 60000),
+  read       boolean not null default false
+);
+
+alter table public.briefs enable row level security;
+
+-- posjetitelj smije samo poslati brief (ne može ga čitati ni mijenjati)
+drop policy if exists "anyone can send brief" on public.briefs;
+create policy "anyone can send brief" on public.briefs
+  for insert to anon, authenticated with check (read = false);
+
+-- admin čita, označava pročitano i briše
+drop policy if exists "admin read briefs" on public.briefs;
+create policy "admin read briefs" on public.briefs
+  for select to authenticated using (public.is_admin());
+drop policy if exists "admin update briefs" on public.briefs;
+create policy "admin update briefs" on public.briefs
+  for update to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists "admin delete briefs" on public.briefs;
+create policy "admin delete briefs" on public.briefs
+  for delete to authenticated using (public.is_admin());
+
+grant insert on public.briefs to anon, authenticated;
+grant select, update, delete on public.briefs to authenticated;
+

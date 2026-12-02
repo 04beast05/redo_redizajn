@@ -230,13 +230,13 @@
         if (p.cover_url) {
           media.appendChild(isVideo(p.cover_url)
             ? el("video", { src: p.cover_url, muted: "", loop: "", autoplay: "", playsinline: "" })
-            : el("img", { src: p.cover_url, alt: p.title, loading: "lazy" }));
+            : el("img", { src: p.cover_url, alt: p.title, loading: "lazy", "data-no-i18n": "" }));
         }
         const data = Object.assign({}, p, { category: c.name });
         grid.appendChild(el("article", {
           class: "project-card", tabindex: "0", role: "button",
           data: { project: JSON.stringify(data) }
-        }, [media, el("h3", { class: "pc-name", text: p.title }), meta ? el("p", { class: "pc-meta", text: meta }) : null]));
+        }, [media, el("h3", { class: "pc-name", text: p.title, "data-no-i18n": "" }), meta ? el("p", { class: "pc-meta", text: meta }) : null]));
       });
       list.appendChild(el("section", { class: "project-category", id: c.slug }, [
         el("div", { class: "pcat-head" }, [
@@ -367,7 +367,7 @@
     d.sections.forEach((s, i) => {
       main.insertBefore(serviceSection(s, i === 0), nav);
       if (i === 0 && Array.isArray(d.clients) && d.clients.length) {
-        const grid = el("div", { class: "clients-grid" });
+        const grid = el("div", { class: "clients-grid", "data-no-i18n": "" });
         d.clients.forEach((c) => grid.appendChild(el("div", { class: "client" }, [el("h2", { class: "name", text: c })])));
         main.insertBefore(el("section", { class: "clients" }, [el("h2", { class: "section-title", text: d.clients_title || "Our clients" }), grid]), nav);
       }

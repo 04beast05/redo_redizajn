@@ -1323,3 +1323,101 @@ body.no-categories .wheel-section { margin-top: 0; }
 .pv-custom { margin: 0 0 72px; max-width: 760px; }
 .pv-custom p { margin: 0; font-size: var(--fs-medium); font-weight: 300; line-height: 1.4; white-space: pre-line; }
 @media (max-width: 768px) { .pv-custom { margin-bottom: 48px; } .pv-custom p { font-size: 17px; } }
+
+/* =========================================================
+   BRIEF (brief.html) – upitnik za klijente u 5 koraka
+   ========================================================= */
+.brief {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.4fr);
+  gap: 80px;
+  padding: 40px var(--pad-right) 140px var(--pad-left);
+  align-items: start;
+}
+.brief-side { position: sticky; top: 120px; }
+.brief-title { font-size: var(--fs-large); line-height: 1.02; color: #000; margin: 0 0 22px; }
+.brief-lead { margin: 0 0 40px; max-width: 34ch; font-size: var(--fs-small); color: var(--gray); }
+.brief-steps { list-style: none; margin: 0 0 22px; padding: 0; counter-reset: bstep; }
+.brief-steps li {
+  counter-increment: bstep;
+  display: flex; align-items: baseline; gap: 14px;
+  padding: 9px 0; color: #b5b5b5; cursor: default;
+  font-family: var(--font-title); font-size: 13px; letter-spacing: .02em; text-transform: uppercase;
+  transition: color .3s ease;
+}
+.brief-steps li::before { content: counter(bstep, decimal-leading-zero); font-size: 10px; letter-spacing: .1em; min-width: 22px; }
+.brief-steps li.is-done { color: #000; cursor: pointer; }
+.brief-steps li.is-done span { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.brief-steps li.is-active { color: #000; }
+.brief-steps li.is-active span { text-decoration: none; }
+.brief-steps li.is-active::after { content: ""; flex: 1; height: 1px; background: #000; align-self: center; margin-left: 6px; }
+.brief-progress { height: 2px; background: #e6e6e6; max-width: 320px; }
+.brief-progress i { display: block; height: 100%; width: 20%; background: #000; transition: width .5s cubic-bezier(.2,.7,.2,1); }
+
+.brief-form { gap: 0; }
+.brief-step { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 38px; }
+.brief-step[hidden], .brief-done[hidden], .brief-nav[hidden], .brief-back[hidden] { display: none; }
+.brief-step.is-active { animation: briefIn .45s cubic-bezier(.2,.7,.2,1); }
+@keyframes briefIn { from { opacity: 0; transform: translateY(14px); } }
+.brief-legend { font-family: var(--font-title); font-size: var(--fs-medium); text-transform: uppercase; line-height: 1; padding: 0; margin: 0 0 30px; color: #000; }
+.brief-form .field textarea { overflow: auto; resize: vertical; min-height: 46px; line-height: 1.35; }
+.brief-form .field input::placeholder { color: #bdbdbd; }
+.brief-form input[type="date"] { min-height: 46px; }
+.field-label {
+  font-family: var(--font-title); font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+  color: var(--gray); margin-bottom: 14px; transition: color .3s ease;
+}
+.field-label .opt { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-size: 12px; }
+.field:focus-within .field-label { color: #000; }
+.field.is-error .field-label { color: #c0392b; }
+.field.is-error textarea { border-bottom-color: #c0392b; }
+
+/* izbor (čipovi) – oštri rubovi kao ostatak stranice */
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip { position: relative; cursor: pointer; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip span {
+  display: inline-block; padding: 11px 18px; border: 1px solid #000;
+  font-family: var(--font-body); font-size: clamp(15px, 1.05vw, 17px); line-height: 1.1; color: #000; background: #fff;
+  transition: background .2s ease, color .2s ease;
+  user-select: none;
+}
+.chip:hover span { background: #f1f1f1; }
+.chip input:checked + span { background: #000; color: #fff; }
+.chip input:focus-visible + span { outline: 2px solid #000; outline-offset: 3px; }
+.field.is-error .chip span { border-color: #c0392b; }
+
+.brief-consent { display: flex; gap: 14px; align-items: flex-start; cursor: pointer; font-size: 15px; line-height: 1.4; color: #000; }
+.brief-consent input { appearance: none; -webkit-appearance: none; flex: none; width: 22px; height: 22px; border: 1px solid #000; margin: 0; cursor: pointer; background: #fff; display: grid; place-items: center; }
+.brief-consent input:checked { background: #000 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1 5l3.5 3.5L11 1' fill='none' stroke='%23fff' stroke-width='1.8'/%3E%3C/svg%3E") center / 12px no-repeat; }
+.brief-consent.is-error input { border-color: #c0392b; }
+.brief-consent.is-error span { color: #c0392b; }
+
+.brief-nav { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 56px; padding-top: 26px; border-top: 1px solid #000; }
+.brief-nav .form-submit { margin: 0 0 0 auto; }
+.brief-back { background: none; border: 0; padding: 0; cursor: pointer; font-family: var(--font-body); font-size: var(--fs-small); color: var(--gray); text-decoration: underline; text-underline-offset: 4px; }
+.brief-back:hover { color: #000; }
+.brief-form .form-status { margin-top: 16px; }
+.brief-done { outline: none; }
+.brief-done .title { font-size: var(--fs-large); color: #000; margin: 0 0 20px; line-height: 1; }
+.brief-done p { font-size: var(--fs-medium); max-width: 30ch; margin: 0 0 40px; line-height: 1.3; }
+
+@media (max-width: 900px) {
+  .brief { grid-template-columns: 1fr; gap: 36px; padding: 20px 6% 110px; }
+  .brief-side { position: static; }
+  .brief-lead { margin-bottom: 24px; }
+  .brief-steps { display: flex; gap: 6px; margin-bottom: 12px; }
+  .brief-steps li { padding: 0; font-size: 0; gap: 0; }
+  .brief-steps li span { display: none; }
+  .brief-steps li::before { font-size: 11px; padding: 6px 8px; border: 1px solid currentColor; }
+  .brief-steps li.is-active::before { background: #000; color: #fff; border-color: #000; }
+  .brief-steps li.is-active::after { display: none; }
+  .brief-progress { max-width: none; }
+  .brief-step { gap: 32px; }
+  .chip span { padding: 10px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .brief-step.is-active { animation: none; } }
+
+.contact-brief { display: inline-flex; flex-direction: column; gap: 8px; margin-top: 34px; color: #000; text-decoration: none; }
+.contact-brief-link { font-size: var(--fs-small); border-bottom: 1px solid #000; padding-bottom: 3px; align-self: flex-start; transition: opacity .2s ease; }
+.contact-brief:hover .contact-brief-link { opacity: .55; }

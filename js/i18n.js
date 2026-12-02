@@ -207,6 +207,76 @@
     "Print & promotional materials": "Tiskani i promotivni materijali",
     "WEB&APP": "WEB I APLIKACIJE",
     "WEB & APP": "WEB I APLIKACIJE",
+    /* ---------- Brief (brief.html) ---------- */
+    "Brief projekta – Agency Redo": "Brief projekta – Agency Redo",
+    "Project brief": "Brief projekta",
+    "Tell us about your project. The more we know, the better we can prepare – it takes about 10 minutes.": "Recite nam nešto o svom projektu. Što više znamo, bolje se možemo pripremiti – treba oko 10 minuta.",
+    "About you": "O vama",
+    "The project": "Projekt",
+    "Audience & brand": "Publika i brend",
+    "Style": "Stil",
+    "Timeline & details": "Rokovi i detalji",
+    "Company / brand": "Tvrtka / brend",
+    "Current website or social media": "Trenutna web stranica ili društvene mreže",
+    "What do you need?": "Što vam treba?",
+    "Not sure yet": "Još nisam siguran/na",
+    "Type of project": "Vrsta projekta",
+    "New project": "Novi projekt",
+    "Redesign / refresh": "Redizajn / osvježenje",
+    "Ongoing collaboration": "Dugoročna suradnja",
+    "One-off campaign": "Jednokratna kampanja",
+    "Describe the project in a few sentences": "Opišite projekt u nekoliko rečenica",
+    "What should the project achieve?": "Što projekt treba postići?",
+    "(goals)": "(ciljevi)",
+    "What isn't working right now?": "Što trenutno ne funkcionira?",
+    "Who is it for?": "Kome je namijenjeno?",
+    "(age, interests, location…)": "(dob, interesi, lokacija…)",
+    "Competitors or brands you look up to": "Konkurencija ili brendovi na koje se ugledate",
+    "(names or links)": "(imena ili linkovi)",
+    "Do you already have a visual identity?": "Imate li već vizualni identitet?",
+    "Yes, a complete brand book": "Da, cijelu knjigu standarda",
+    "Logo and colours only": "Samo logo i boje",
+    "No, we're starting from scratch": "Ne, krećemo od nule",
+    "What must stay the same?": "Što mora ostati isto?",
+    "(logo, colours, slogan… – optional)": "(logo, boje, slogan… – neobavezno)",
+    "Which style feels like you?": "Koji stil vam odgovara?",
+    "(pick as many as you like)": "(odaberite koliko god želite)",
+    "Minimal": "Minimalistički",
+    "Bold & loud": "Hrabar i glasan",
+    "Elegant / luxury": "Elegantan / luksuzan",
+    "Playful": "Razigran",
+    "Corporate": "Korporativan",
+    "Tech / futuristic": "Tehnološki / futuristički",
+    "Warm / natural": "Topao / prirodan",
+    "Retro": "Retro",
+    "Artistic / experimental": "Umjetnički / eksperimentalan",
+    "Serious": "Ozbiljan",
+    "Friendly": "Prijateljski",
+    "Witty": "Duhovit",
+    "Inspiring": "Inspirativan",
+    "Expert": "Stručan",
+    "Three words that should describe the result": "Tri riječi koje trebaju opisati rezultat",
+    "Colours you love": "Boje koje volite",
+    "Colours or styles to avoid": "Boje ili stilovi koje treba izbjeći",
+    "Examples you like": "Primjeri koji vam se sviđaju",
+    "(links to websites, videos, Instagram…)": "(linkovi na web stranice, videe, Instagram…)",
+    "When should it be ready?": "Do kada treba biti gotovo?",
+    "Important dates": "Važni datumi",
+    "(launch, event, season… – optional)": "(lansiranje, događaj, sezona… – neobavezno)",
+    "How did you hear about us?": "Kako ste čuli za nas?",
+    "Recommendation": "Preporuka",
+    "Anything else we should know?": "Još nešto što bismo trebali znati?",
+    "I agree that Agency Redo may store this brief and contact me about the project.": "Slažem se da Agency Redo spremi ovaj brief i kontaktira me u vezi projekta.",
+    "Thank you!": "Hvala!",
+    "We've received your brief. We'll go through it and get back to you soon.": "Primili smo vaš brief. Proći ćemo kroz njega i uskoro vam se javiti.",
+    "Back to homepage": "Natrag na početnu",
+    "Back": "Natrag",
+    "Next": "Dalje",
+    "Send brief": "Pošalji brief",
+    "Please fill in the marked fields.": "Ispunite označena polja.",
+    "Fill in the project brief": "Ispunite brief projekta",
+    "Have a project in mind?": "Imate projekt na umu?",
+
     /* ---------- Projects ---------- */
     "Projects coming soon.": "Projekti uskoro.",
     "Client": "Klijent",
@@ -245,10 +315,13 @@
   const normFlat = (s) => String(s).replace(/\s+/g, " ").trim();
 
   const map = new Map();
+  const looksLikeLink = (s) => /^(https?:\/\/)?(www\.)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(String(s).trim());
   const addPairs = (obj) => {
     Object.keys(obj || {}).forEach((en) => {
       const hr = obj[en];
       if (typeof hr !== "string" || !hr.trim()) return;
+      // greškom upisan link umjesto prijevoda (npr. "Website" → "nekastranica.hr") – preskoči
+      if (looksLikeLink(hr) && !looksLikeLink(en)) return;
       map.set(normLines(en).toLowerCase(), normLines(hr));
       map.set(normFlat(en).toLowerCase(), normLines(hr));
     });
@@ -280,7 +353,7 @@
 
   const SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, svg: 1, SVG: 1, CODE: 1 };
   const ATTRS = ["placeholder", "aria-label", "alt", "data-label"];
-  const skipEl = (n) => !n || SKIP[n.nodeName] || (n.closest && n.closest("[data-no-i18n], svg, textarea"));
+  const skipEl = (n) => !n || SKIP[n.nodeName] || (n.closest && n.closest("[data-no-i18n], svg, textarea, .pc-name, .pc-media, .pv-title, .pv-client, .clients-grid"));
 
   // element čiji je sadržaj samo tekst + <br> (naslovi u više redova)
   function translateBlock(elm) {
@@ -293,7 +366,9 @@
     elm.textContent = "";
     t.split("\n").forEach((line, i) => {
       if (i) elm.appendChild(document.createElement("br"));
-      elm.appendChild(document.createTextNode(line));
+      const tn = document.createTextNode(line);
+      tn.__redoOut = line;
+      elm.appendChild(tn);
     });
     return true;
   }
@@ -301,17 +376,25 @@
   function translateText(node) {
     const v = node.nodeValue;
     if (!v || !v.trim()) return;
+    if (node.__redoOut === v) return; // već prevedeno – ne prevodi prijevod (sprječava beskonačnu petlju)
     const t = tr(v);
     if (t == null || t === normLines(v)) return;
     const lead = v.match(/^\s*/)[0], trail = v.match(/\s*$/)[0];
-    node.nodeValue = (lead ? " " : "") + t + (trail ? " " : "");
+    const out = (lead ? " " : "") + t + (trail ? " " : "");
+    node.__redoOut = out;
+    if (out !== v) node.nodeValue = out;
   }
 
   function translateAttrs(elm) {
     ATTRS.forEach((a) => {
       if (!elm.hasAttribute(a)) return;
-      const t = tr(elm.getAttribute(a));
-      if (t != null) elm.setAttribute(a, t);
+      const cur = elm.getAttribute(a);
+      const key = "__redo_" + a;
+      if (elm[key] === cur) return; // već prevedeno
+      const t = tr(cur);
+      if (t == null || t === cur) return;
+      elm[key] = t;
+      elm.setAttribute(a, t);
     });
   }
 
