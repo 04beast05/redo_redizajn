@@ -107,6 +107,7 @@
     saveDraft();
     const f = e.target.closest(".field, .brief-consent");
     if (f) f.classList.remove("is-error");
+    if (!form.querySelector(".is-error") && statusEl.dataset.type === "error") setStatus("");
   });
   loadDraft();
 
