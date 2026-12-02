@@ -1421,3 +1421,10 @@ body.no-categories .wheel-section { margin-top: 0; }
 .contact-brief { display: inline-flex; flex-direction: column; gap: 8px; margin-top: 34px; color: #000; text-decoration: none; }
 .contact-brief-link { font-size: var(--fs-small); border-bottom: 1px solid #000; padding-bottom: 3px; align-self: flex-start; transition: opacity .2s ease; }
 .contact-brief:hover .contact-brief-link { opacity: .55; }
+
+/* brief – izbor boja (krugovi) + veći, lakši klik */
+.chip-sw span { display: inline-flex; align-items: center; gap: 10px; }
+.chip-sw i { width: 18px; height: 18px; border-radius: 50%; flex: none; border: 1px solid rgba(0,0,0,.25); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+.chip input:checked + span i { border-color: #fff; }
+.brief-step .chip span { padding: 13px 20px; }
+@media (max-width: 900px) { .brief-step .chips { gap: 8px; } .brief-step .chip span { padding: 10px 12px; font-size: 13px; letter-spacing: .04em; } .chip-sw span { gap: 8px; } .chip-sw i { width: 14px; height: 14px; } }
