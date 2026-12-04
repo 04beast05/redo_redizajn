@@ -455,6 +455,7 @@
     settings: ["Gumbi, kontakt forma, cookie obavijest i opis stranica za Google.", "../contact.html"],
     translations: ["Hrvatska verzija tekstova – posjetitelj bira jezik gumbom HR / EN.", "../index.html"],
     messages: ["Poruke poslane preko kontakt forme.", ""],
+    files: ["Datoteke koje klijenti pošalju preko skrivene stranice /upload (spremaju se u Google Drive). Link šalješ samo kome želiš.", "../upload"],
     briefs: ["Briefovi koje klijenti ispune na stranici brief.html. Pošalji im link: redoredizajn.vercel.app/brief.html", "../brief.html"]
   };
   function addViewInfo(tab) {
@@ -1524,6 +1525,7 @@
       ["nav_about", "Link na About (footer, izbornik, donja traka)", "About"],
       ["nav_services", "Link na Services", "Services"],
       ["nav_contact", "Link na Contact", "Contact"],
+      ["nav_brief", "Link na Brief (footer)", "Project brief"],
       ["menu_open", "Gumb izbornika", "MENU"],
       ["menu_close", "Gumb za zatvaranje izbornika", "CLOSE"],
       ["cta_projects", "Gumb na videima naslovnice", "Discover all the projects"]
@@ -1540,12 +1542,18 @@
       ["cf_optional", "Oznaka „neobavezno”", "(optional)"],
       ["cf_send", "Gumb za slanje", "Send"]
     ],
+    start: [
+      ["sp_kicker", "Mali naslov iznad", "Have a project in mind?"],
+      ["sp_title", "Veliki naslov", "Let's start a project"],
+      ["sp_text", "Tekst ispod", "Fill in a short brief – just a few clicks, about 2 minutes."],
+      ["sp_cta", "Gumb", "Fill in the brief"]
+    ],
     cookie: [
       ["cookie_accept", "Gumb „prihvati”", "Accept"],
       ["cookie_decline", "Gumb „odbij”", "Decline"]
     ]
   };
-  const SEO_PAGES = [["home", "Naslovnica"], ["about", "About"], ["services", "Services"], ["projects", "Projects"], ["contact", "Contact"]];
+  const SEO_PAGES = [["home", "Naslovnica"], ["about", "About"], ["services", "Services"], ["projects", "Projects"], ["contact", "Contact"], ["brief", "Brief"]];
 
   // dio postavki: učita svježe, promijeni samo svoja polja, spremi (da se tabovi ne prepisuju)
   async function saveSettingsPart(topKeys, textKeys, st, withSeo) {
@@ -1573,7 +1581,7 @@
     const st = await loadPage("settings");
     const { F, textBox } = settingsForm(st);
     const TOP = ["phone", "email", "address", "instagram", "linkedin", "copyright"];
-    const TXT = TEXTS.footer.map((x) => x[0]).concat(["nav_about", "nav_services", "nav_contact"]);
+    const TXT = TEXTS.footer.map((x) => x[0]).concat(["nav_about", "nav_services", "nav_contact", "nav_brief"]);
     async function save() {
       const b = busy();
       try { await saveSettingsPart(TOP, TXT, st); toast("Footer spremljen."); }
@@ -1592,7 +1600,7 @@
         F("LinkedIn link", "linkedin", "Cijeli link, npr. https://www.linkedin.com/company/agency-redo – prazno = sakrij ikonicu"),
         F("Tekst dolje lijevo (iza © godine)", "copyright")
       ),
-      textBox("Naslovi i linkovi u footeru", TEXTS.footer.concat(TEXTS.nav.slice(0, 3)),
+      textBox("Naslovi i linkovi u footeru", TEXTS.footer.concat(TEXTS.nav.slice(0, 4)),
         "Prazno = ostaje zadani tekst (sivo u polju). Piši na engleskom – hrvatski prijevod upiši u tabu Prijevodi."),
       null
     );
@@ -1605,7 +1613,7 @@
     st.seo = st.seo || {};
     const { F, textBox } = settingsForm(st);
     const TOP = ["contact_title", "projects_title", "cookie_text"];
-    const TXT = TEXTS.nav.slice(3).map((x) => x[0]).concat(TEXTS.contact.map((x) => x[0]), TEXTS.cookie.map((x) => x[0]));
+    const TXT = TEXTS.nav.slice(4).map((x) => x[0]).concat(TEXTS.contact.map((x) => x[0]), TEXTS.start.map((x) => x[0]), TEXTS.cookie.map((x) => x[0]));
     async function save() {
       const b = busy();
       try { await saveSettingsPart(TOP, TXT, st, true); toast("Postavke spremljene."); }
@@ -1631,8 +1639,9 @@
         F("Naslov stranice Projects", "projects_title"),
         F("Cookie obavijest", "cookie_text", null, 2)
       ),
-      textBox("Izbornik i gumbi", TEXTS.nav.slice(3), "Prazno = ostaje zadani tekst. Piši na engleskom – hrvatski prijevod upiši u tabu Prijevodi."),
+      textBox("Izbornik i gumbi", TEXTS.nav.slice(4), "Prazno = ostaje zadani tekst. Piši na engleskom – hrvatski prijevod upiši u tabu Prijevodi."),
       textBox("Kontakt forma", TEXTS.contact),
+      textBox("Naslovnica – „Započni projekt” (na dnu)", TEXTS.start),
       textBox("Cookie gumbi", TEXTS.cookie),
       seoBox,
       null
@@ -1880,6 +1889,90 @@
       ))) : h("p", { class: "empty", text: "Još nema poruka." })
     );
   };
+  /* =========================================================
+     DATOTEKE (/upload → Google Drive)
+     ========================================================= */
+  const fileSize = (b) => !b ? "0 KB" : b >= 1073741824 ? (b / 1073741824).toFixed(2) + " GB" : b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
+  const fileKind = (t) => /^video\//.test(t) ? "Video" : /^image\//.test(t) ? "Slika" : /^audio\//.test(t) ? "Glazba" : /pdf|document|word|text|sheet|presentation/.test(t) ? "Dokument" : /zip|rar|7z|compressed/.test(t) ? "Arhiva" : "Datoteka";
+  async function driveApi(url, body) {
+    const { data } = await sb.auth.getSession();
+    const r = await fetch(url, { method: "POST", body: JSON.stringify(Object.assign({ token: data.session && data.session.access_token }, body)) });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error === "unauthorized" ? "Nisi prijavljen kao admin (osvježi stranicu)." : j.error || "greška");
+    return j;
+  }
+  views.files = async function () {
+    const st = await loadPage("settings");
+    const pageUrl = location.origin + "/upload";
+    const urlIn = h("input", { type: "url", value: st.upload_url || "", placeholder: "https://script.google.com/macros/s/…/exec" });
+    const listBox = h("div", { class: "stack" });
+    const copyBtn = h("button", { class: "btn btn-sm", type: "button", text: "Kopiraj link", onclick: async () => {
+      try { await navigator.clipboard.writeText(pageUrl); toast("Link kopiran: " + pageUrl); } catch (e) { toast(pageUrl); }
+    } });
+    const saveUrl = async () => {
+      const v = urlIn.value.trim();
+      if (v && !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(v)) { toast("To ne izgleda kao Apps Script URL (mora završavati na /exec).", true); return; }
+      st.upload_url = v;
+      try { await saveSettingsPart(["upload_url"], [], st); toast("Spremljeno."); load(); } catch (e) { toast("Greška: " + errText(e), true); }
+    };
+    view.textContent = "";
+    view.append(
+      h("div", { class: "view-head" }, h("h1", { text: "Datoteke" })),
+      h("div", { class: "box stack" },
+        h("p", { class: "hint", style: "margin:0" }, "Stranica za slanje: ", h("b", { text: pageUrl }), " – nije nigdje na webu, šalješ je samo klijentima."),
+        h("div", { class: "media-actions" }, copyBtn, h("a", { class: "btn btn-sm", href: "../upload", target: "_blank", text: "Otvori stranicu" })),
+        h("label", null, "Google Drive veza (Apps Script URL)", urlIn,
+          h("span", { class: "hint", text: "Jednom postaviš prema uputama u google-apps-script/upload.gs. Isti URL koristi i stranica /upload." })),
+        h("div", null, h("button", { class: "btn btn-sm btn-primary", type: "button", text: "Spremi vezu", onclick: saveUrl }))
+      ),
+      listBox
+    );
+
+    async function load() {
+      listBox.textContent = "";
+      if (!st.upload_url) { listBox.append(h("p", { class: "empty", text: "Još nije povezano s Google Driveom. Zalijepi Apps Script URL iznad." })); return; }
+      listBox.append(h("p", { class: "empty", text: "Učitavam datoteke…" }));
+      let res;
+      try { res = await driveApi(st.upload_url, { action: "list" }); }
+      catch (e) { listBox.textContent = ""; listBox.append(h("p", { class: "empty", text: "Ne mogu učitati: " + errText(e) })); return; }
+      listBox.textContent = "";
+      const all = res.folders.reduce((a, f) => a + f.files.length, 0);
+      const bytes = res.folders.reduce((a, f) => a + f.files.reduce((x, y) => x + y.size, 0), 0);
+      listBox.append(h("div", { class: "files-top" },
+        h("span", { text: res.folders.length + " slanja · " + all + " datoteka · " + fileSize(bytes) }),
+        h("a", { class: "btn btn-sm", href: res.rootUrl, target: "_blank", rel: "noopener", text: "Otvori mapu u Google Driveu" }),
+        h("button", { class: "btn btn-sm", type: "button", text: "Osvježi", onclick: load })));
+      if (!res.folders.length) { listBox.append(h("p", { class: "empty", text: "Još nitko nije poslao datoteke." })); return; }
+      res.folders.forEach((d) => {
+        const del = async (kind, id, label, btn) => {
+          if (!confirm("Obrisati " + label + "?\nIde u smeće Google Drivea (30 dana se može vratiti).")) return;
+          btn.disabled = true;
+          try { await driveApi(st.upload_url, { action: "trash", kind, id }); toast("Obrisano."); load(); }
+          catch (e) { btn.disabled = false; toast("Greška: " + errText(e), true); }
+        };
+        const rows = d.files.map((f) => h("div", { class: "file-row" },
+          h("span", { class: "file-kind k-" + fileKind(f.type).toLowerCase(), text: fileKind(f.type) }),
+          h("a", { class: "file-name", href: f.url, target: "_blank", rel: "noopener", text: f.name, title: "Otvori u Google Driveu" }),
+          h("span", { class: "file-size", text: fileSize(f.size) }),
+          h("span", { class: "file-actions" },
+            h("a", { class: "btn btn-sm", href: "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(f.id), target: "_blank", rel: "noopener", text: "Preuzmi" }),
+            h("button", { class: "btn btn-sm btn-danger", type: "button", text: "Obriši", onclick: (e) => del("file", f.id, "„" + f.name + "”", e.currentTarget) }))
+        ));
+        const size = d.files.reduce((a, f) => a + f.size, 0);
+        const card = h("details", { class: "msg files-card", open: false },
+          h("summary", null,
+            h("div", { class: "msg-top" }, h("b", { text: d.name }), h("span", { text: d.files.length + " datoteka · " + fileSize(size) }))),
+          h("div", { class: "files-body" }, rows.length ? rows : h("p", { class: "empty", text: "Prazno." })),
+          h("div", { class: "media-actions" },
+            h("a", { class: "btn btn-sm btn-primary", href: d.url, target: "_blank", rel: "noopener", text: "Preuzmi sve (otvori u Driveu)" }),
+            d.id ? h("button", { class: "btn btn-sm btn-danger", type: "button", text: "Obriši cijelo slanje", onclick: (e) => del("folder", d.id, "cijelo slanje „" + d.name + "” (" + d.files.length + " datoteka)", e.currentTarget) }) : null));
+        listBox.append(card);
+      });
+      const first = listBox.querySelector(".files-card"); if (first) first.open = true;
+    }
+    load();
+  };
+
   /* =========================================================
      BRIEFOVI (brief.html) – pregled + PDF
      ========================================================= */

@@ -28,6 +28,19 @@
   const setStatus = (msg, type) => { statusEl.textContent = msg ? T(msg) : ""; statusEl.dataset.type = type || ""; };
 
   /* ---------- koraci ---------- */
+  // korak "Video" postoji samo ako je odabrana foto/video produkcija
+  const wantsVideo = () => !!form.querySelector('.chips[data-name="services"] input[value="Photo/video production"]:checked');
+  const isOn = (k) => steps[k].dataset.if !== "video" || wantsVideo();
+  const onList = () => steps.map((_, k) => k).filter(isOn);
+  const nextOn = (k, dir) => { do { k += dir; } while (k >= 0 && k < steps.length && !isOn(k)); return k; };
+  const isLast = () => nextOn(cur, 1) >= steps.length;
+  function syncSide() {
+    sideItems.forEach((li, k) => { li.hidden = !isOn(k); });
+    const list = onList();
+    sideItems.filter((li) => !li.hidden).forEach((li, n) => li.style.setProperty("--n", n + 1));
+    bar.style.width = ((list.indexOf(cur) + 1) / list.length) * 100 + "%";
+    setLabel(isLast() ? "Send brief" : "Next");
+  }
   function show(i, focus) {
     cur = Math.max(0, Math.min(steps.length - 1, i));
     maxReached = Math.max(maxReached, cur);
@@ -37,9 +50,8 @@
       li.classList.toggle("is-done", k < cur || (k <= maxReached && k !== cur));
       li.tabIndex = k <= maxReached ? 0 : -1;
     });
-    bar.style.width = ((cur + 1) / steps.length) * 100 + "%";
     back.hidden = cur === 0;
-    setLabel(cur === steps.length - 1 ? "Send brief" : "Next");
+    syncSide();
     setStatus("");
     if (focus) {
       const top = document.getElementById("brief").getBoundingClientRect().top + window.scrollY - 90;
@@ -49,11 +61,11 @@
     }
   }
   sideItems.forEach((li, k) => {
-    const go = () => { if (k <= maxReached) show(k, true); };
+    const go = () => { if (k <= maxReached && isOn(k)) show(k, true); };
     li.addEventListener("click", go);
     li.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
   });
-  back.addEventListener("click", () => show(cur - 1, true));
+  back.addEventListener("click", () => show(nextOn(cur, -1), true));
 
   /* ---------- provjera obaveznih polja ---------- */
   function validate(step) {
@@ -107,6 +119,7 @@
     saveDraft();
     const f = e.target.closest(".field, .brief-consent");
     if (f) f.classList.remove("is-error");
+    if (e.target.closest('.chips[data-name="services"]')) syncSide();
     if (!form.querySelector(".is-error") && statusEl.dataset.type === "error") setStatus("");
   });
   loadDraft();
@@ -115,7 +128,8 @@
   const clean = (t) => String(t || "").replace(/\s+/g, " ").trim();
   function collect() {
     const items = [];
-    steps.forEach((step) => {
+    steps.forEach((step, k) => {
+      if (!isOn(k)) return;
       const section = clean($(".brief-legend", step).textContent);
       $$(".field", step).forEach((f) => {
         const lab = $("label, .field-label", f);
@@ -199,7 +213,7 @@
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!validate(steps[cur])) return;
-    if (cur < steps.length - 1) show(cur + 1, true);
+    if (!isLast()) show(nextOn(cur, 1), true);
     else send();
   });
   // Enter u običnom polju = sljedeći korak (ne u textarea)
@@ -209,5 +223,5 @@
 
   // prijevod (i18n) se primijeni malo kasnije – osvježi natpis gumba
   show(0, false);
-  setTimeout(() => { setLabel(cur === steps.length - 1 ? "Send brief" : "Next"); }, 1200);
+  setTimeout(() => setLabel(isLast() ? "Send brief" : "Next"), 1200);
 })();

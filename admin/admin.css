@@ -414,3 +414,25 @@ textarea { resize: vertical; min-height: 80px; }
 .brief-row span { color: var(--muted); font-size: 13px; }
 .brief-row p { margin: 0; white-space: pre-wrap; word-break: break-word; }
 @media (max-width: 700px) { .brief-row { grid-template-columns: 1fr; gap: 2px; } }
+
+/* datoteke (/upload) */
+.files-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.files-top span { margin-right: auto; color: var(--muted); }
+.files-card summary { list-style: none; cursor: pointer; }
+.files-card summary::-webkit-details-marker { display: none; }
+.files-card[open] summary { margin-bottom: 8px; }
+.files-body { border-top: 1px solid var(--line); }
+.file-row { display: grid; grid-template-columns: 78px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.file-kind { font-size: 11px; font-weight: 600; border-radius: 99px; padding: 2px 8px; text-align: center; background: #eee; color: #333; }
+.file-kind.k-video { background: #ede7ff; color: #5b3cc4; }
+.file-kind.k-slika { background: #e3f4ff; color: #0b6aa2; }
+.file-kind.k-glazba { background: #fff1dc; color: #a45a00; }
+.file-kind.k-dokument { background: #e6f6ea; color: #1e7a37; }
+.file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
+.file-size { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+.file-actions { display: flex; gap: 6px; }
+@media (max-width: 700px) {
+  .file-row { grid-template-columns: 70px minmax(0, 1fr); }
+  .file-size { grid-column: 2; }
+  .file-actions { grid-column: 1 / -1; }
+}

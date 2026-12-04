@@ -1428,3 +1428,46 @@ body.no-categories .wheel-section { margin-top: 0; }
 .chip input:checked + span i { border-color: #fff; }
 .brief-step .chip span { padding: 13px 20px; }
 @media (max-width: 900px) { .brief-step .chips { gap: 8px; } .brief-step .chip span { padding: 10px 12px; font-size: 13px; letter-spacing: .04em; } .chip-sw span { gap: 8px; } .chip-sw i { width: 14px; height: 14px; } }
+
+/* =========================================================
+   UPLOAD (/upload) – slanje datoteka
+   ========================================================= */
+.upload .brief-step { gap: 34px; }
+.drop {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 190px; padding: 30px 20px; border: 1px dashed #000; cursor: pointer; text-align: center;
+  transition: background .2s ease;
+}
+.drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+.drop:hover, .drop.is-over { background: #f3f3f3; }
+.drop.is-over { border-style: solid; }
+.drop:focus-within { outline: 2px solid #000; outline-offset: 3px; }
+.drop-big { font-family: var(--font-title); font-size: var(--fs-medium); text-transform: uppercase; line-height: 1; color: #000; }
+.drop-small { font-size: 15px; color: var(--gray); }
+.up-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.up-item { position: relative; display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid #e3e3e3; font-size: 15px; overflow: hidden; }
+.up-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #000; }
+.up-meta { flex: none; color: var(--gray); font-variant-numeric: tabular-nums; }
+.up-bar { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: #000; transition: width .25s ease; }
+.up-item.is-done .up-meta { color: #1e8e3e; }
+.up-item.is-done .up-bar { background: #1e8e3e; }
+.up-item.is-error .up-meta, .up-item.is-big .up-meta, .up-item.is-empty .up-meta { color: #c0392b; }
+.up-x { flex: none; width: 30px; height: 30px; border: 0; background: none; cursor: pointer; font: 22px/1 var(--font-body); color: #000; }
+.up-x:hover { background: #f1f1f1; }
+.up-total { font-size: 14px; color: var(--gray); }
+.upload-form .brief-step[hidden] { display: none; }
+
+/* ======================== ZAPOČNI PROJEKT (naslovnica) ======================== */
+.start-project { margin: 24vh 4% 0; padding: 10vh 0 4vh; text-align: center; color: inherit; border-top: 1px solid currentColor; }
+.start-kicker { margin: 0 0 24px; font-family: var(--font-title); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .55; }
+.start-title { font-size: calc(var(--fs-large) * 1.35); line-height: .95; margin: 0 auto; max-width: 12ch; color: inherit; }
+.start-text { margin: 28px auto 0; max-width: 36ch; font-size: var(--fs-small); opacity: .65; }
+.start-project .cta.start-cta { margin-top: 46px; padding: 18px 30px; border: 1px solid currentColor; color: inherit; transition: background .25s ease, color .25s ease; }
+@media (max-width: 768px) { .start-project { margin-top: 14vh; padding-top: 70px; } .start-title { font-size: 34px; } }
+.brief-steps li[hidden] { display: none !important; }
+/* brief – format videa (sličice) */
+.chip-fmt span { display: inline-flex; align-items: center; gap: 8px; }
+.fmt { display: inline-block; border: 1.5px solid currentColor; flex: none; }
+.fmt-v { width: 10px; height: 17px; }
+.fmt-h { width: 20px; height: 12px; }
+.chip-fmt .fmt + .fmt { margin-left: -3px; }

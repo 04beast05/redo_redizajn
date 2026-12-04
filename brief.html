@@ -6,7 +6,7 @@
   <title>Brief projekta – Agency Redo</title>
   <meta name="description" content="Ispunite brief i recite nam sve o svom projektu – Agency Redo, Osijek.">
   <link rel="canonical" href="https://redoredizajn.vercel.app/brief.html">
-  <meta name="robots" content="noindex, follow">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="light dark">
   <meta name="supported-color-schemes" content="light dark">
@@ -222,9 +222,10 @@
       <p class="brief-lead">Just click what fits – it takes about 2 minutes.</p>
       <ol class="brief-steps" id="brief-steps">
         <li data-step="0"><span>What you need</span></li>
-        <li data-step="1"><span>Style</span></li>
-        <li data-step="2"><span>Timeline</span></li>
-        <li data-step="3"><span>Contact</span></li>
+        <li data-step="1" data-if="video" hidden><span>Video</span></li>
+        <li data-step="2"><span>Style</span></li>
+        <li data-step="3"><span>Timeline</span></li>
+        <li data-step="4"><span>Contact</span></li>
       </ol>
       <div class="brief-progress" aria-hidden="true"><i id="brief-bar"></i></div>
     </aside>
@@ -266,10 +267,61 @@
             <label class="chip"><input type="checkbox" value="Save time / automate"><span>Save time / automate</span></label>
           </div>
         </div>
+        <div class="field">
+          <span class="field-label" id="lbl-budget">Budget</span>
+          <div class="chips" role="radiogroup" aria-labelledby="lbl-budget" data-name="budget">
+            <label class="chip"><input type="radio" name="budget_r" value="Up to 500 €"><span>Up to 500 €</span></label>
+            <label class="chip"><input type="radio" name="budget_r" value="500–1.000 €"><span>500–1.000 €</span></label>
+            <label class="chip"><input type="radio" name="budget_r" value="1.000–3.000 €"><span>1.000–3.000 €</span></label>
+            <label class="chip"><input type="radio" name="budget_r" value="3.000–5.000 €"><span>3.000–5.000 €</span></label>
+            <label class="chip"><input type="radio" name="budget_r" value="5.000 € +"><span>5.000 € +</span></label>
+            <label class="chip"><input type="radio" name="budget_r" value="Not sure yet"><span>Not sure yet</span></label>
+          </div>
+        </div>
       </fieldset>
 
-      <!-- 2. Stil -->
-      <fieldset class="brief-step" data-step="1" hidden>
+      <!-- 2. Video (samo ako je odabrana foto/video produkcija) -->
+      <fieldset class="brief-step" data-step="1" data-if="video" hidden>
+        <legend class="brief-legend">Video</legend>
+        <div class="field">
+          <span class="field-label" id="lbl-vtype">What kind of video? <span class="opt">(pick one or more)</span></span>
+          <div class="chips" role="group" aria-labelledby="lbl-vtype" data-name="video_type">
+            <label class="chip"><input type="checkbox" value="Promo video"><span>Promo video</span></label>
+            <label class="chip"><input type="checkbox" value="Event video"><span>Event video</span></label>
+            <label class="chip"><input type="checkbox" value="TV commercial"><span>TV commercial</span></label>
+            <label class="chip"><input type="checkbox" value="Company story"><span>Company story</span></label>
+            <label class="chip"><input type="checkbox" value="Product demo"><span>Product demo</span></label>
+            <label class="chip"><input type="checkbox" value="Testimonial"><span>Testimonial</span></label>
+            <label class="chip"><input type="checkbox" value="Case study video"><span>Case study video</span></label>
+            <label class="chip"><input type="checkbox" value="Interview video"><span>Interview video</span></label>
+            <label class="chip"><input type="checkbox" value="How-to video"><span>How-to video</span></label>
+            <label class="chip"><input type="checkbox" value="Documentary"><span>Documentary</span></label>
+            <label class="chip"><input type="checkbox" value="Cooking video"><span>Cooking video</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label" id="lbl-vformat">Format</span>
+          <div class="chips" role="radiogroup" aria-labelledby="lbl-vformat" data-name="video_format">
+            <label class="chip chip-fmt"><input type="radio" name="video_format_r" value="Vertical (9:16)"><span><i class="fmt fmt-v"></i>Vertical (9:16)</span></label>
+            <label class="chip chip-fmt"><input type="radio" name="video_format_r" value="Horizontal (16:9)"><span><i class="fmt fmt-h"></i>Horizontal (16:9)</span></label>
+            <label class="chip chip-fmt"><input type="radio" name="video_format_r" value="Both"><span><i class="fmt fmt-v"></i><i class="fmt fmt-h"></i>Both</span></label>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label" id="lbl-vlen">Video length</span>
+          <div class="chips" role="radiogroup" aria-labelledby="lbl-vlen" data-name="video_length">
+            <label class="chip"><input type="radio" name="video_length_r" value="5–15 sec"><span>5–15 sec</span></label>
+            <label class="chip"><input type="radio" name="video_length_r" value="15–30 sec"><span>15–30 sec</span></label>
+            <label class="chip"><input type="radio" name="video_length_r" value="30–60 sec"><span>30–60 sec</span></label>
+            <label class="chip"><input type="radio" name="video_length_r" value="1–3 min"><span>1–3 min</span></label>
+            <label class="chip"><input type="radio" name="video_length_r" value="3–10 min"><span>3–10 min</span></label>
+            <label class="chip"><input type="radio" name="video_length_r" value="10+ min"><span>10+ min</span></label>
+          </div>
+        </div>
+      </fieldset>
+
+      <!-- 3. Stil -->
+      <fieldset class="brief-step" data-step="2" hidden>
         <legend class="brief-legend">Style</legend>
         <div class="field">
           <span class="field-label" id="lbl-style">Which style feels like you? <span class="opt">(pick as many as you like)</span></span>
@@ -308,8 +360,8 @@
         </div>
       </fieldset>
 
-      <!-- 3. Rok -->
-      <fieldset class="brief-step" data-step="2" hidden>
+      <!-- 4. Rok -->
+      <fieldset class="brief-step" data-step="3" hidden>
         <legend class="brief-legend">Timeline</legend>
         <div class="field">
           <span class="field-label" id="lbl-when">When do you need it?</span>
@@ -319,6 +371,10 @@
             <label class="chip"><input type="radio" name="deadline_r" value="1–3 months"><span>1–3 months</span></label>
             <label class="chip"><input type="radio" name="deadline_r" value="Flexible"><span>Flexible</span></label>
           </div>
+        </div>
+        <div class="field">
+          <label for="b-location">Where is the project / shoot? <span class="opt">(city or place – optional)</span></label>
+          <input id="b-location" name="location" type="text" maxlength="200" placeholder="Osijek…">
         </div>
         <div class="field">
           <span class="field-label" id="lbl-assets">Do you already have a logo / visual identity?</span>
@@ -340,8 +396,8 @@
         </div>
       </fieldset>
 
-      <!-- 4. Kontakt -->
-      <fieldset class="brief-step" data-step="3" hidden>
+      <!-- 5. Kontakt -->
+      <fieldset class="brief-step" data-step="4" hidden>
         <legend class="brief-legend">Contact</legend>
         <div class="field">
           <label for="b-name">Full name</label>
@@ -405,6 +461,7 @@
       <a class="f-link" href="about.html" data-t="nav_about">About</a>
       <a class="f-link" href="services.html" data-t="nav_services">Services</a>
       <a class="f-link" href="contact.html" data-t="nav_contact">Contact</a>
+      <a class="f-link" href="brief.html" data-t="nav_brief">Project brief</a>
     </nav>
     <div class="f-col">
       <span class="f-label" data-t="f_follow">Follow</span>
