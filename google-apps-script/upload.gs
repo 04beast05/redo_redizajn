@@ -25,7 +25,7 @@
    to smije samo prijavljeni admin (provjera preko Supabasea).
    ========================================================= */
 
-const FOLDER_ID = "OVDJE_ZALIJEPI_ID_MAPE";
+const FOLDER_ID = "1rZmLp6Sof3XA1ylIsqPoRXSl-985w9o8";
 const NOTIFY = "os.agency.redo@gmail.com";
 const MAX_BYTES = 5 * 1024 * 1024 * 1024; // 5 GB po datoteci
 
@@ -44,6 +44,8 @@ function doPost(e) {
     if (b.action === "done") return out(done(b));
     if (b.action === "list") { requireAdmin(b.token); return out(list()); }
     if (b.action === "trash") { requireAdmin(b.token); return out(trash(b)); }
+    if (b.action === "share_init") { requireAdmin(b.token); return out(shareInit(b)); }
+    if (b.action === "share_publish") { requireAdmin(b.token); return out(sharePublish(b)); }
   } catch (x) { return out({ ok: false, error: String(x && x.message || x) }); }
   return out({ ok: false, error: "unknown action" });
 }
@@ -65,28 +67,38 @@ function subfolder(name) {
 }
 
 // 1) otvori "resumable" upload u Driveu i vrati adresu za slanje
-function init(b) {
+function init(b, folderObj) {
   const size = Number(b.size) || 0;
   if (size <= 0 || size > MAX_BYTES) throw new Error("size");
-  const folder = subfolder(clean(b.folder) || "Upload");
+  const folder = folderObj || subfolder(clean(b.folder) || "Upload");
   const headers = {
     Authorization: "Bearer " + ScriptApp.getOAuthToken(),
-    "X-Upload-Content-Type": clean(b.type, 100) || "application/octet-stream",
+    "X-Upload-Content-Type": /^[\w.+-]{1,60}\/[\w.+-]{1,80}$/.test(b.type || "") ? b.type : "application/octet-stream",
     "X-Upload-Content-Length": String(size)
   };
   if (/^https:\/\/[\w.-]+$/.test(b.origin || "")) headers.Origin = b.origin; // da preglednik smije slati izravno
-  const r = UrlFetchApp.fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true", {
-    method: "post",
-    contentType: "application/json; charset=UTF-8",
-    headers: headers,
-    payload: JSON.stringify({ name: clean(b.name, 200) || "datoteka", parents: [folder.getId()] }),
-    muteHttpExceptions: true
-  });
-  if (r.getResponseCode() !== 200) throw new Error("drive " + r.getResponseCode());
+  const meta = JSON.stringify({ name: clean(b.name, 200) || "datoteka", parents: [folder.getId()] });
+  const start = function (hd) {
+    return UrlFetchApp.fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable", {
+      method: "post", contentType: "application/json", headers: hd, payload: meta, muteHttpExceptions: true
+    });
+  };
+  // pokušaj redom: (1) sve, (2) bez X-Upload zaglavlja, (3) samo ovlaštenje
+  const auth = { Authorization: headers.Authorization };
+  const variants = [headers];
+  if (headers.Origin) variants.push({ Authorization: headers.Authorization, Origin: headers.Origin });
+  variants.push(auth);
+  let r, v = 0, errs = [];
+  for (v = 0; v < variants.length; v++) {
+    r = start(variants[v]);
+    if (r.getResponseCode() === 200) break;
+    errs.push(r.getResponseCode() + " " + r.getContentText().replace(/\s+/g, " ").slice(0, 160));
+  }
+  if (r.getResponseCode() !== 200) throw new Error("drive " + errs.join(" | "));
   const h = r.getAllHeaders();
   const url = h.Location || h.location;
   if (!url) throw new Error("no upload url");
-  return { ok: true, url: url };
+  return { ok: true, url: url, v: v, e: errs };
 }
 
 // 2) rezervni način: dio datoteke stiže ovdje pa ga skripta prosljeđuje u Drive
@@ -150,7 +162,7 @@ function list() {
   const it = root.getFolders();
   while (it.hasNext()) {
     const d = it.next();
-    if (d.isTrashed()) continue;
+    if (d.isTrashed() || d.getName() === SHARES) continue;
     const files = [];
     const fi = d.getFiles();
     while (fi.hasNext()) { const f = fi.next(); if (!f.isTrashed()) files.push(fileInfo(f)); }
@@ -166,12 +178,15 @@ function list() {
 }
 // briše samo ono što je unutar glavne mape (ide u Drive smeće – 30 dana se može vratiti)
 function insideRoot(item) {
-  const p = item.getParents();
-  while (p.hasNext()) {
-    const x = p.next();
-    if (x.getId() === FOLDER_ID) return true;
-    const pp = x.getParents();
-    while (pp.hasNext()) if (pp.next().getId() === FOLDER_ID) return true;
+  let level = [item];
+  for (let depth = 0; depth < 5 && level.length; depth++) {
+    const next = [];
+    level.forEach(function (x) {
+      const p = x.getParents();
+      while (p.hasNext()) next.push(p.next());
+    });
+    if (next.some(function (x) { return x.getId() === FOLDER_ID; })) return true;
+    level = next;
   }
   return false;
 }
@@ -181,3 +196,54 @@ function trash(b) {
   item.setTrashed(true);
   return { ok: true };
 }
+
+/* ---------------- DIJELJENJE S KLIJENTOM (samo admin) ---------------- */
+const SHARES = "Dijeljenja"; // podmapa unutar glavne mape
+function sharesRoot() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const root = DriveApp.getFolderById(FOLDER_ID);
+    const it = root.getFoldersByName(SHARES);
+    return it.hasNext() ? it.next() : root.createFolder(SHARES);
+  } finally { lock.releaseLock(); }
+}
+// mapa jednog dijeljenja (svatko s linkom može gledati – zbog prikaza na stranici)
+function shareFolder(b) {
+  let f = null;
+  if (b.folderId) { try { f = DriveApp.getFolderById(b.folderId); if (!insideRoot(f) || f.isTrashed()) f = null; } catch (e) { f = null; } }
+  if (!f) {
+    f = sharesRoot().createFolder(clean(b.folder) || "Dijeljenje");
+    f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  }
+  return f;
+}
+function shareInit(b) {
+  const f = shareFolder(b);
+  const r = init(b, f);
+  r.folderId = f.getId();
+  return r;
+}
+function sharePublish(b) {
+  const file = DriveApp.getFileById(b.id);
+  if (!insideRoot(file)) throw new Error("forbidden");
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return { ok: true, id: file.getId(), name: file.getName(), mime: file.getMimeType(), size: file.getSize() };
+}
+
+/* =========================================================
+   GOOGLE API KLJUČ ZA REPRODUKCIJU VIDEA (za "Za klijente")
+   Treba samo ako želiš da klijent komentira video na točnoj sekundi.
+   Bez ključa video radi, ali preko Googleovog playera (komentari bez vremena).
+
+   1. console.cloud.google.com (prijavljen kao os.agency.redo@gmail.com)
+      → gore "Select a project" → New project → ime "Redo web" → Create
+   2. Lijevi izbornik → APIs & Services → Library → "Google Drive API" → Enable
+   3. APIs & Services → Credentials → + Create credentials → API key → kopiraj ga
+   4. Klikni na novi ključ (Edit) i ograniči ga:
+        Application restrictions: Websites →
+          https://redoredizajn.vercel.app/*
+          https://agencyredo.com/*            (kad prebaciš domenu)
+        API restrictions: Restrict key → Google Drive API → Save
+   5. Admin → Za klijente → "Postavke reprodukcije videa" → zalijepi ključ → Spremi
+   ========================================================= */

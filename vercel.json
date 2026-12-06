@@ -26,12 +26,25 @@
           "value": "noindex, nofollow"
         }
       ]
+    },
+    {
+      "source": "/s/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "rewrites": [
     {
       "source": "/upload",
       "destination": "/upload.html"
+    },
+    {
+      "source": "/s/:slug",
+      "destination": "/share.html"
     }
   ]
 }

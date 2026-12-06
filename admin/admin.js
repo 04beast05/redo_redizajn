@@ -455,6 +455,7 @@
     settings: ["Gumbi, kontakt forma, cookie obavijest i opis stranica za Google.", "../contact.html"],
     translations: ["Hrvatska verzija tekstova – posjetitelj bira jezik gumbom HR / EN.", "../index.html"],
     messages: ["Poruke poslane preko kontakt forme.", ""],
+    shares: ["Pošalji klijentu galeriju fotografija, video na pregled ili gotove radove. Za svako dijeljenje biraš smije li preuzimati, birati, komentirati i odobriti.", ""],
     files: ["Datoteke koje klijenti pošalju preko skrivene stranice /upload (spremaju se u Google Drive). Link šalješ samo kome želiš.", "../upload"],
     briefs: ["Briefovi koje klijenti ispune na stranici brief.html. Pošalji im link: redoredizajn.vercel.app/brief.html", "../brief.html"]
   };
@@ -1972,6 +1973,310 @@
     }
     load();
   };
+
+  /* =========================================================
+     ZA KLIJENTE – dijeljenje (galerija + review + preuzimanje)
+     Klijent dobije link /s/<kod>. Datoteke idu u Google Drive.
+     ========================================================= */
+  const SHARE_OPTS = [
+    ["download", "Može preuzeti datoteke", "Gumb „Preuzmi” uz svaku datoteku i „Preuzmi sve”."],
+    ["select", "Može birati (srce)", "Za fotografije: klijent označi koje želi. Ti vidiš popis odabranih."],
+    ["comment", "Može komentirati", "Na videu se komentar veže uz točno vrijeme (npr. 0:42)."],
+    ["approve", "Može odobriti", "Gumb „Odobravam” na dnu stranice."]
+  ];
+  const shareUrl = (s) => location.origin + "/s/" + s.slug;
+  const newSlug = () => {
+    const a = "abcdefghjkmnpqrstuvwxyz23456789"; let s = "";
+    const r = crypto.getRandomValues(new Uint8Array(10));
+    r.forEach((x) => { s += a[x % a.length]; });
+    return s;
+  };
+  const mmss = (t) => { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
+  const driveThumb = (id) => "https://drive.google.com/thumbnail?id=" + encodeURIComponent(id) + "&sz=w400";
+
+  // slanje jedne datoteke u Drive (izravno, u dijelovima) → vraća Drive ID
+  async function driveUploadFile(url, file, folderName, folderId, onProg) {
+    const init = await driveApi(url, { action: "share_init", folder: folderName, folderId, name: file.name, type: file.type || "application/octet-stream", size: file.size, origin: location.origin });
+    const CH = 32 * 1024 * 1024; let start = 0, fileId = null;
+    while (start < file.size) {
+      const end = Math.min(file.size, start + CH);
+      let tries = 0, res;
+      for (;;) {
+        try {
+          res = await new Promise((ok, fail) => {
+            const x = new XMLHttpRequest();
+            x.open("PUT", init.url);
+            x.setRequestHeader("Content-Range", `bytes ${start}-${end - 1}/${file.size}`);
+            x.upload.onprogress = (e) => { if (e.lengthComputable) onProg((start + e.loaded) / file.size); };
+            x.onload = () => {
+              if (x.status === 308) { const r = x.getResponseHeader("Range"); ok({ next: r ? Number(r.split("-")[1]) + 1 : end }); }
+              else if (x.status >= 200 && x.status < 300) { let j = {}; try { j = JSON.parse(x.responseText); } catch (e) {} ok({ done: true, id: j.id }); }
+              else fail(new Error("Drive " + x.status));
+            };
+            x.onerror = () => fail(new Error("Veza je prekinuta"));
+            x.send(file.slice(start, end));
+          });
+          break;
+        } catch (e) { if (++tries >= 4) throw e; await new Promise((r) => setTimeout(r, 2000 * tries)); }
+      }
+      if (res.done) { fileId = res.id; break; }
+      start = res.next;
+    }
+    if (!fileId) throw new Error("Drive nije vratio ID datoteke");
+    const pub = await driveApi(url, { action: "share_publish", id: fileId });
+    return { folderId: init.folderId, id: fileId, name: pub.name || file.name, mime: pub.mime || file.type, size: pub.size || file.size };
+  }
+
+  views.shares = async function () {
+    const st = await loadPage("settings");
+    let shares, items, fb;
+    try {
+      [shares, items, fb] = await Promise.all([
+        q(sb.from("shares").select("*").order("created_at", { ascending: false })),
+        q(sb.from("share_items").select("id,share_id")),
+        q(sb.from("share_feedback").select("share_id,kind,resolved"))
+      ]);
+    } catch (e) {
+      view.textContent = "";
+      view.append(h("div", { class: "view-head" }, h("h1", { text: "Za klijente" })),
+        h("p", { class: "empty", text: "Tablice još ne postoje. U Supabaseu (SQL Editor → New query) pokreni supabase/update-dijeljenje.sql pa osvježi." }));
+      return;
+    }
+    const keyIn = h("input", { type: "text", value: st.drive_api_key || "", placeholder: "AIza…" });
+    view.textContent = "";
+    view.append(
+      h("div", { class: "view-head" }, h("h1", { text: "Za klijente" })),
+      h("div", { class: "files-top" },
+        h("span", { text: shares.length + " dijeljenja" }),
+        h("button", { class: "btn btn-primary", type: "button", text: "+ Novo dijeljenje", onclick: async () => {
+          const row = { slug: newSlug(), title: "Novo dijeljenje", options: { download: true, select: false, comment: true, approve: false } };
+          try { const r = await q(sb.from("shares").insert(row).select().single()); shareEditor(r, st); } catch (e) { toast("Greška: " + errText(e), true); }
+        } })),
+      shares.length ? h("div", { class: "stack" }, shares.map((s) => {
+        const nItems = items.filter((i) => i.share_id === s.id).length;
+        const f = fb.filter((x) => x.share_id === s.id);
+        const nNew = f.filter((x) => x.kind === "comment" && !x.resolved).length;
+        const nSel = f.filter((x) => x.kind === "select").length;
+        const expired = s.expires_at && new Date(s.expires_at) < new Date();
+        const chips = SHARE_OPTS.filter(([k]) => s.options && s.options[k]).map(([k]) => ({ download: "Preuzimanje", select: "Odabir", comment: "Komentari", approve: "Odobravanje" })[k]);
+        return h("div", { class: "msg share-row" + (nNew ? " is-new" : "") },
+          h("div", { class: "msg-top" },
+            h("b", { text: (s.client ? s.client + " – " : "") + (s.title || "Bez naslova") }),
+            h("span", { text: new Date(s.created_at).toLocaleDateString("hr-HR") })),
+          h("p", { class: "msg-info" },
+            !s.enabled || expired ? h("span", { class: "pill pill-off", text: expired ? "Istekao" : "Isključen" }) : h("span", { class: "pill pill-on", text: "Aktivan" }),
+            s.approved_at ? h("span", { class: "pill pill-ok", text: "Odobreno ✓" }) : null,
+            nNew ? h("span", { class: "pill pill-new", text: nNew + " novih komentara" }) : null,
+            nSel ? h("span", { class: "pill", text: nSel + " odabrano" }) : null,
+            nItems + " datoteka · " + (chips.join(", ") || "samo pregled")),
+          h("div", { class: "media-actions" },
+            h("button", { class: "btn btn-sm btn-primary", type: "button", text: "Uredi i povratne info", onclick: () => shareEditor(s, st) }),
+            h("button", { class: "btn btn-sm", type: "button", text: "Kopiraj link", onclick: () => copyText(shareUrl(s)) }),
+            h("a", { class: "btn btn-sm", href: "../s/" + s.slug, target: "_blank", text: "Otvori" })));
+      })) : h("p", { class: "empty", text: "Još nema dijeljenja. Klikni „+ Novo dijeljenje”, dodaj datoteke i pošalji klijentu link." }),
+      h("details", { class: "box", style: "margin-top:24px" },
+        h("summary", { text: "Postavke reprodukcije videa (Google API ključ)" }),
+        h("div", { class: "stack", style: "margin-top:12px" },
+          h("p", { class: "hint", style: "margin:0", text: "Bez ključa se video prikazuje Googleovim playerom i komentari nemaju vrijeme. S ključem video ide kroz naš player i komentar se veže uz sekundu. Upute: google-apps-script/upload.gs (dno datoteke)." }),
+          h("label", null, "Google Drive API ključ", keyIn),
+          h("div", null, h("button", { class: "btn btn-sm btn-primary", type: "button", text: "Spremi ključ", onclick: async () => {
+            const v = keyIn.value.trim();
+            if (v && !/^[\w-]{20,60}$/.test(v)) { toast("Ključ ne izgleda ispravno.", true); return; }
+            st.drive_api_key = v;
+            try { await saveSettingsPart(["drive_api_key"], [], st); toast("Spremljeno."); } catch (e) { toast("Greška: " + errText(e), true); }
+          } })))
+      )
+    );
+  };
+  async function copyText(t) { try { await navigator.clipboard.writeText(t); toast("Kopirano: " + t); } catch (e) { prompt("Kopiraj:", t); } }
+
+  async function shareEditor(s, settings) {
+    const bg = h("div", { class: "drawer-bg" });
+    const drawer = h("div", { class: "drawer", role: "dialog", "aria-label": "Dijeljenje" });
+    document.body.append(bg, drawer);
+    document.body.style.overflow = "hidden";
+    const close = () => { bg.remove(); drawer.remove(); document.body.style.overflow = ""; refresh(); };
+    bg.addEventListener("click", close);
+    const st = Object.assign({}, s, { options: Object.assign({}, s.options) });
+    let items = [], fb = [];
+    const stateEl = h("span", { class: "auto-state" });
+    let timer = null;
+    const save = async () => {
+      stateEl.textContent = "Spremam…"; stateEl.className = "auto-state";
+      try {
+        await q(sb.from("shares").update({ title: st.title, client: st.client, message: st.message, options: st.options, pin: st.pin || "", expires_at: st.expires_at || null, enabled: st.enabled !== false, drive_folder: st.drive_folder || "" }).eq("id", st.id));
+        stateEl.textContent = "Spremljeno"; stateEl.className = "auto-state ok";
+      } catch (e) { stateEl.textContent = "Nije spremljeno"; stateEl.className = "auto-state err"; toast("Greška: " + errText(e), true); }
+    };
+    const changed = () => { clearTimeout(timer); stateEl.textContent = "…"; timer = setTimeout(save, 700); };
+    const field = (label, input, hint) => h("label", null, label, input, hint ? h("span", { class: "hint", text: hint }) : null);
+    const inp = (key, ph, max, type) => { const el = h("input", { type: type || "text", value: st[key] || "", placeholder: ph || "", maxlength: max || 160 }); el.addEventListener("input", () => { st[key] = el.value; changed(); }); return el; };
+    const sw = (on, label, set) => { const c = h("input", { type: "checkbox", checked: on }); c.addEventListener("change", () => { set(c.checked); changed(); }); return h("label", { class: "switch" }, c, h("span", { class: "track" }), label); };
+    const msg = h("textarea", { rows: 3, maxlength: 4000, placeholder: "npr. Bok Ana, evo prve verzije videa. Javi što misliš!" }); msg.value = st.message || "";
+    msg.addEventListener("input", () => { st.message = msg.value; changed(); });
+    const exp = h("input", { type: "date", value: st.expires_at ? String(st.expires_at).slice(0, 10) : "" });
+    exp.addEventListener("change", () => { st.expires_at = exp.value ? exp.value + "T23:59:59" : null; changed(); });
+
+    const itemsBox = h("div", { class: "share-items" });
+    const fbBox = h("div", { class: "stack" });
+    const fileIn = h("input", { type: "file", multiple: true, style: "display:none" });
+    const drop = h("div", { class: "share-drop", onclick: () => fileIn.click() }, h("b", { text: "Povuci datoteke ovdje" }), h("span", { text: "ili klikni – fotografije, videi, glazba, dokumenti" }));
+    const upList = h("div", { class: "stack" });
+
+    async function loadData() {
+      [items, fb] = await Promise.all([
+        q(sb.from("share_items").select("*").eq("share_id", st.id).order("sort").order("created_at")),
+        q(sb.from("share_feedback").select("*").eq("share_id", st.id).order("created_at"))
+      ]);
+      renderItems(); renderFb();
+    }
+    function renderItems() {
+      itemsBox.textContent = "";
+      if (!items.length) { itemsBox.append(h("p", { class: "hint", text: "Još nema datoteka." })); return; }
+      items.forEach((it, i) => {
+        const isMedia = /^(image|video)\//.test(it.mime);
+        itemsBox.append(h("div", { class: "share-item" },
+          isMedia ? h("img", { src: driveThumb(it.drive_id), alt: "", loading: "lazy", onerror: (e) => { e.target.replaceWith(h("span", { class: "share-item-ph", text: "…" })); } }) : h("span", { class: "share-item-ph", text: (it.name.split(".").pop() || "").toUpperCase().slice(0, 4) }),
+          h("span", { class: "share-item-name", text: it.name }),
+          h("span", { class: "file-size", text: fileSize(it.size) }),
+          h("span", { class: "file-actions" },
+            h("button", { class: "btn btn-sm", type: "button", text: "↑", title: "Gore", disabled: i === 0, onclick: () => move(i, -1) }),
+            h("button", { class: "btn btn-sm", type: "button", text: "↓", title: "Dolje", disabled: i === items.length - 1, onclick: () => move(i, 1) }),
+            h("button", { class: "btn btn-sm btn-danger", type: "button", text: "Makni", onclick: async (e) => {
+              if (!confirm("Maknuti „" + it.name + "” iz dijeljenja? Datoteka ide u smeće Google Drivea.")) return;
+              e.currentTarget.disabled = true;
+              try {
+                await q(sb.from("share_items").delete().eq("id", it.id));
+                if (settings.upload_url) driveApi(settings.upload_url, { action: "trash", kind: "file", id: it.drive_id }).catch(() => {});
+                await loadData();
+              } catch (err) { toast("Greška: " + errText(err), true); }
+            } }))));
+      });
+    }
+    async function move(i, d) {
+      const a = items[i], b = items[i + d]; if (!b) return;
+      items[i] = b; items[i + d] = a; renderItems();
+      try { await Promise.all(items.map((x, k) => q(sb.from("share_items").update({ sort: k }).eq("id", x.id)))); } catch (e) { toast("Greška: " + errText(e), true); }
+    }
+    async function addFiles(list) {
+      if (!settings.upload_url) { toast("Prvo poveži Google Drive (admin → Datoteke).", true); return; }
+      const files = Array.from(list || []);
+      let sort = items.length;
+      for (const f of files) {
+        const bar = h("i"), lab = h("span", { text: "0%" });
+        const row = h("div", { class: "share-up" }, h("span", { class: "share-item-name", text: f.name }), lab, h("div", { class: "share-up-bar" }, bar));
+        upList.append(row);
+        try {
+          const r = await driveUploadFile(settings.upload_url, f, st.slug + " – " + (st.title || "dijeljenje"), st.drive_folder || "", (p) => { bar.style.width = (p * 100).toFixed(1) + "%"; lab.textContent = Math.round(p * 100) + "%"; });
+          if (r.folderId && r.folderId !== st.drive_folder) { st.drive_folder = r.folderId; await save(); }
+          await q(sb.from("share_items").insert({ share_id: st.id, drive_id: r.id, name: r.name, mime: r.mime || "", size: r.size || 0, sort: sort++ }));
+          row.remove();
+          await loadData();
+        } catch (e) { lab.textContent = "Greška: " + errText(e); row.classList.add("is-err"); }
+      }
+    }
+    fileIn.addEventListener("change", () => { addFiles(fileIn.files); fileIn.value = ""; });
+    ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("is-over"); }));
+    ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("is-over"); }));
+    drop.addEventListener("drop", (e) => addFiles(e.dataTransfer.files));
+
+    function renderFb() {
+      fbBox.textContent = "";
+      const name = (id) => (items.find((i) => i.id === id) || {}).name || "(općenito)";
+      const ap = fb.filter((f) => f.kind === "approve");
+      if (st.approved_at || ap.length) {
+        const last = ap[ap.length - 1] || {};
+        fbBox.append(h("div", { class: "share-ok" },
+          h("b", { text: "Odobreno ✓ " }), (st.approved_by || last.author || "") + " · " + new Date(st.approved_at || last.created_at).toLocaleString("hr-HR"),
+          last.body ? h("p", { text: "„" + last.body + "”" }) : null,
+          h("button", { class: "btn btn-sm", type: "button", text: "Poništi odobrenje", onclick: async () => {
+            if (!confirm("Poništiti odobrenje? Klijent će opet vidjeti gumb „Odobravam”.")) return;
+            st.approved_at = null; st.approved_by = "";
+            try { await q(sb.from("shares").update({ approved_at: null, approved_by: "" }).eq("id", st.id)); renderFb(); } catch (e) { toast("Greška: " + errText(e), true); }
+          } })));
+      }
+      const sel = fb.filter((f) => f.kind === "select");
+      if (sel.length) {
+        const names = sel.map((f) => name(f.item_id));
+        fbBox.append(h("div", null,
+          h("div", { class: "section-title" }, h("h3", { text: "Odabrano (" + sel.length + ")" }),
+            h("button", { class: "btn btn-sm", type: "button", text: "Kopiraj nazive", title: "Za pretragu u Lightroomu/Bridgeu", onclick: () => copyText(names.join(", ")) })),
+          h("p", { class: "share-sel", text: names.join(", ") })));
+      }
+      const com = fb.filter((f) => f.kind === "comment");
+      if (com.length) {
+        const groups = {};
+        com.forEach((c) => { (groups[c.item_id || ""] = groups[c.item_id || ""] || []).push(c); });
+        fbBox.append(h("h3", { text: "Komentari (" + com.length + ")" }));
+        Object.keys(groups).forEach((gid) => {
+          const list = groups[gid].sort((a, b) => (a.time_sec ?? -1) - (b.time_sec ?? -1));
+          fbBox.append(h("div", { class: "share-cgroup" }, h("p", { class: "share-cfile", text: name(gid || null) }),
+            list.map((c) => h("div", { class: "share-c" + (c.resolved ? " is-done" : "") },
+              c.time_sec != null ? h("span", { class: "share-ct", text: mmss(c.time_sec) }) : h("span"),
+              h("div", null, h("p", { text: c.body }), h("span", { class: "hint", text: (c.author || "") + " · " + new Date(c.created_at).toLocaleString("hr-HR") })),
+              h("span", { class: "file-actions" },
+                h("button", { class: "btn btn-sm" + (c.resolved ? "" : " btn-primary"), type: "button", text: c.resolved ? "Vrati" : "Riješeno ✓", onclick: async () => {
+                  try { await q(sb.from("share_feedback").update({ resolved: !c.resolved }).eq("id", c.id)); c.resolved = !c.resolved; renderFb(); } catch (e) { toast("Greška: " + errText(e), true); }
+                } }),
+                h("button", { class: "btn btn-sm btn-danger", type: "button", text: "Obriši", onclick: async () => {
+                  if (!confirm("Obrisati komentar?")) return;
+                  try { await q(sb.from("share_feedback").delete().eq("id", c.id)); fb = fb.filter((x) => x.id !== c.id); renderFb(); } catch (e) { toast("Greška: " + errText(e), true); }
+                } }))))));
+        });
+      }
+      if (!fbBox.children.length) fbBox.append(h("p", { class: "hint", text: "Još nema povratnih informacija od klijenta." }));
+    }
+
+    async function del() {
+      if (!confirm("Obrisati cijelo dijeljenje „" + (st.title || "") + "”? Link prestaje raditi, a datoteke idu u smeće Google Drivea.")) return;
+      try {
+        if (st.drive_folder && settings.upload_url) await driveApi(settings.upload_url, { action: "trash", kind: "folder", id: st.drive_folder }).catch(() => {});
+        await q(sb.from("shares").delete().eq("id", st.id));
+        toast("Obrisano."); close();
+      } catch (e) { toast("Greška: " + errText(e), true); }
+    }
+
+    const linkIn = h("input", { type: "text", value: shareUrl(st), readonly: true, onclick: (e) => e.target.select() });
+    drawer.append(
+      h("div", { class: "drawer-head" },
+        h("h1", { text: "Dijeljenje s klijentom" }),
+        h("div", { class: "drawer-head-tools" },
+          sw(st.enabled !== false, "Link aktivan", (v) => { st.enabled = v; }),
+          h("button", { class: "btn btn-sm", type: "button", text: "Zatvori", onclick: close }))),
+      h("div", { class: "drawer-body" },
+        h("div", { class: "box stack", style: "margin:0" },
+          h("h2", { text: "Link za klijenta" }),
+          h("div", { class: "share-link" }, linkIn,
+            h("button", { class: "btn btn-sm btn-primary", type: "button", text: "Kopiraj", onclick: () => copyText(shareUrl(st)) }),
+            h("a", { class: "btn btn-sm", href: "../s/" + st.slug, target: "_blank", text: "Otvori" }))),
+        h("div", { class: "box stack", style: "margin:0" },
+          h("h2", { text: "Povratne informacije" }), fbBox),
+        h("div", { class: "box stack", style: "margin:0" },
+          h("h2", { text: "Osnovno" }),
+          h("div", { class: "row" },
+            field("Naslov (vidi ga klijent)", inp("title", "npr. Promo video – verzija 1")),
+            field("Klijent", inp("client", "npr. Mamma Mia La Pasta"))),
+          field("Poruka za klijenta", msg, "Prikazuje se ispod naslova.")),
+        h("div", { class: "box stack", style: "margin:0" },
+          h("h2", { text: "Što klijent može" }),
+          h("div", { class: "share-opts" }, SHARE_OPTS.map(([k, label, hint]) => h("div", null,
+            sw(!!st.options[k], label, (v) => { st.options[k] = v; }),
+            h("p", { class: "hint", style: "margin:4px 0 0 54px", text: hint })))),
+          h("div", { class: "row" },
+            field("Kod za otvaranje (neobavezno)", inp("pin", "npr. 2468", 40), "Ako upišeš, klijent mora unijeti kod."),
+            field("Link vrijedi do (neobavezno)", exp, "Nakon tog datuma link prestaje raditi."))),
+        h("div", { class: "box stack", style: "margin:0" },
+          h("h2", { text: "Datoteke" }),
+          drop, fileIn, upList, itemsBox)
+      ),
+      h("div", { class: "drawer-foot" },
+        stateEl,
+        h("div", { style: "display:flex;gap:10px;flex-wrap:wrap" },
+          h("button", { class: "btn btn-danger", type: "button", text: "Obriši dijeljenje", onclick: del }),
+          h("button", { class: "btn btn-primary", type: "button", text: "Gotovo", onclick: async () => { clearTimeout(timer); await save(); close(); } })))
+    );
+    try { await loadData(); } catch (e) { toast("Greška: " + errText(e), true); }
+  }
 
   /* =========================================================
      BRIEFOVI (brief.html) – pregled + PDF
