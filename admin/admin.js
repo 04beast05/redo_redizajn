@@ -168,7 +168,7 @@
       "instagram": "https://www.instagram.com/",
       "linkedin": "https://www.linkedin.com/",
       "copyright": "Agency Redo. All rights reserved.",
-      "cookie_text": "This website uses cookies. By continuing to browse, you accept the use of cookies.",
+      "cookie_text": "We only store what the site needs to work – no tracking, no ads. “Accept” also lets YouTube and Vimeo videos load automatically.",
       "contact_title": "Let's create\nsomething big,\ntogether!",
       "projects_title": "Projects"
     }
@@ -1549,9 +1549,13 @@
       ["sp_text", "Tekst ispod", "Fill in a short brief – just a few clicks, about 2 minutes."],
       ["sp_cta", "Gumb", "Fill in the brief"]
     ],
+    legal: [
+      ["pp_legal", "Voditelj obrade (puni naziv obrta/tvrtke, adresa, OIB)", "Agency Redo, Osijek, Republika Hrvatska"],
+      ["privacy_link", "Link „Politika privatnosti”", "Privacy policy"]
+    ],
     cookie: [
       ["cookie_accept", "Gumb „prihvati”", "Accept"],
-      ["cookie_decline", "Gumb „odbij”", "Decline"]
+      ["cookie_decline", "Gumb „samo nužno”", "Only necessary"]
     ]
   };
   const SEO_PAGES = [["home", "Naslovnica"], ["about", "About"], ["services", "Services"], ["projects", "Projects"], ["contact", "Contact"], ["brief", "Brief"]];
@@ -1614,7 +1618,7 @@
     st.seo = st.seo || {};
     const { F, textBox } = settingsForm(st);
     const TOP = ["contact_title", "projects_title", "cookie_text"];
-    const TXT = TEXTS.nav.slice(4).map((x) => x[0]).concat(TEXTS.contact.map((x) => x[0]), TEXTS.start.map((x) => x[0]), TEXTS.cookie.map((x) => x[0]));
+    const TXT = TEXTS.nav.slice(4).map((x) => x[0]).concat(TEXTS.contact.map((x) => x[0]), TEXTS.start.map((x) => x[0]), TEXTS.legal.map((x) => x[0]), TEXTS.cookie.map((x) => x[0]));
     async function save() {
       const b = busy();
       try { await saveSettingsPart(TOP, TXT, st, true); toast("Postavke spremljene."); }
@@ -1644,6 +1648,7 @@
       textBox("Kontakt forma", TEXTS.contact),
       textBox("Naslovnica – „Započni projekt” (na dnu)", TEXTS.start),
       textBox("Cookie gumbi", TEXTS.cookie),
+      textBox("Politika privatnosti", TEXTS.legal),
       seoBox,
       null
     );
@@ -2049,7 +2054,8 @@
       h("div", { class: "files-top" },
         h("span", { text: shares.length + " dijeljenja" }),
         h("button", { class: "btn btn-primary", type: "button", text: "+ Novo dijeljenje", onclick: async () => {
-          const row = { slug: newSlug(), title: "Novo dijeljenje", options: { download: true, select: false, comment: true, approve: false } };
+          const exp = new Date(Date.now() + 30 * 864e5); exp.setHours(23, 59, 59, 0);
+          const row = { slug: newSlug(), title: "Novo dijeljenje", expires_at: exp.toISOString(), options: { download: true, select: false, comment: true, approve: false } };
           try { const r = await q(sb.from("shares").insert(row).select().single()); shareEditor(r, st); } catch (e) { toast("Greška: " + errText(e), true); }
         } })),
       shares.length ? h("div", { class: "stack" }, shares.map((s) => {
@@ -2264,7 +2270,7 @@
             h("p", { class: "hint", style: "margin:4px 0 0 54px", text: hint })))),
           h("div", { class: "row" },
             field("Kod za otvaranje (neobavezno)", inp("pin", "npr. 2468", 40), "Ako upišeš, klijent mora unijeti kod."),
-            field("Link vrijedi do (neobavezno)", exp, "Nakon tog datuma link prestaje raditi."))),
+            field("Link vrijedi do", exp, "Zadano 30 dana. Nakon isteka link prestaje raditi, a 30 dana kasnije sve se automatski briše (politika privatnosti)."))),
         h("div", { class: "box stack", style: "margin:0" },
           h("h2", { text: "Datoteke" }),
           drop, fileIn, upList, itemsBox)

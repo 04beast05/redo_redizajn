@@ -232,6 +232,77 @@ function sharePublish(b) {
 }
 
 /* =========================================================
+   AUTOMATSKO BRISANJE NAKON 30 DANA (politika privatnosti)
+   Jednom postavi: gore u alatnoj traci odaberi funkciju
+   "installCleanupTrigger" → Run → dopusti pristup.
+   Nakon toga se svaku noć (oko 3 h) samo od sebe:
+     • TRAJNO brišu slanja s /upload starija od 30 dana
+     • TRAJNO brišu mape dijeljenja kojih više nema u adminu
+       (admin ih briše 30 dana nakon isteka linka)
+     • brišu e-mail obavijesti "Nove datoteke" starije od 30 dana
+   ========================================================= */
+const KEEP_DAYS = 30;
+
+function installCleanupTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === "cleanupOld") ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger("cleanupOld").timeBased().everyDays(1).atHour(3).create();
+  cleanupOld(); // odmah jednom
+}
+
+function cleanupOld() {
+  const limit = KEEP_DAYS * 24 * 3600 * 1000, now = Date.now();
+  const root = DriveApp.getFolderById(FOLDER_ID);
+  // 1) slanja s /upload (podmape s datumom)
+  const it = root.getFolders();
+  while (it.hasNext()) {
+    const d = it.next();
+    if (d.getName() === SHARES) continue;
+    if (now - d.getDateCreated().getTime() > limit) hardDelete(d.getId());
+  }
+  const rf = root.getFiles();
+  while (rf.hasNext()) {
+    const f = rf.next();
+    if (now - f.getDateCreated().getTime() > limit) hardDelete(f.getId());
+  }
+  // 2) mape dijeljenja koje više ne postoje u adminu
+  const sr = root.getFoldersByName(SHARES);
+  if (sr.hasNext()) {
+    const si = sr.next().getFolders();
+    while (si.hasNext()) {
+      const d = si.next();
+      if (now - d.getDateCreated().getTime() > 24 * 3600 * 1000 && !shareActive(d.getId())) hardDelete(d.getId());
+    }
+  }
+  // 3) e-mail obavijesti o novim datotekama
+  try {
+    GmailApp.search('from:me subject:"Nove datoteke" older_than:' + KEEP_DAYS + "d").forEach(function (t) { t.moveToTrash(); });
+  } catch (e) { /* Gmail nije dopušten – preskoči */ }
+}
+
+// trajno brisanje (ne u smeće)
+function hardDelete(id) {
+  UrlFetchApp.fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(id) + "?supportsAllDrives=true", {
+    method: "delete",
+    headers: { Authorization: "Bearer " + ScriptApp.getOAuthToken() },
+    muteHttpExceptions: true
+  });
+}
+
+// pita Supabase postoji li još dijeljenje s ovom mapom (ako ne zna – ne briše)
+function shareActive(folderId) {
+  const r = UrlFetchApp.fetch(SUPABASE_URL + "/rest/v1/rpc/share_folder_active", {
+    method: "post", contentType: "application/json",
+    payload: JSON.stringify({ p_folder: folderId }),
+    headers: { apikey: SUPABASE_KEY },
+    muteHttpExceptions: true
+  });
+  if (r.getResponseCode() !== 200) return true;
+  return String(r.getContentText()).trim() === "true";
+}
+
+/* =========================================================
    GOOGLE API KLJUČ ZA REPRODUKCIJU VIDEA (za "Za klijente")
    Treba samo ako želiš da klijent komentira video na točnoj sekundi.
    Bez ključa video radi, ali preko Googleovog playera (komentari bez vremena).

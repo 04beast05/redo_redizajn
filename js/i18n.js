@@ -207,6 +207,18 @@
     "Print & promotional materials": "Tiskani i promotivni materijali",
     "WEB&APP": "WEB I APLIKACIJE",
     "WEB & APP": "WEB I APLIKACIJE",
+    /* ---------- Privatnost ---------- */
+    "Privacy policy": "Politika privatnosti",
+    "We only store what the site needs to work – no tracking, no ads. “Accept” also lets YouTube and Vimeo videos load automatically.": "Spremamo samo ono što je nužno za rad stranice – bez praćenja i oglasa. „Prihvati” dopušta i automatsko učitavanje videa s YouTubea i Vimea.",
+    "Only necessary": "Samo nužno",
+    "We use your details only to reply to you and delete them after 30 days.": "Vaše podatke koristimo samo za odgovor i brišemo ih nakon 30 dana.",
+    "I agree that Agency Redo may store this brief for 30 days and contact me about the project.": "Slažem se da Agency Redo čuva ovaj brief 30 dana i kontaktira me u vezi s projektom.",
+    "Files are deleted automatically 30 days after upload.": "Datoteke se automatski brišu 30 dana nakon slanja.",
+    "Your name and comments are visible to anyone with this link and are deleted no later than 30 days after it expires.": "Vaše ime i komentare vidi svatko s ovim linkom, a brišu se najkasnije 30 dana nakon isteka linka.",
+    "Play video (YouTube)": "Pokreni video (YouTube)",
+    "Play video (Vimeo)": "Pokreni video (Vimeo)",
+    "The video loads from YouTube, which receives your IP address.": "Video se učitava s YouTubea, koji pritom dobiva vašu IP adresu.",
+    "The video loads from Vimeo, which receives your IP address.": "Video se učitava s Vimea, koji pritom dobiva vašu IP adresu.",
     /* ---------- Dijeljenje (/s/kod) ---------- */
     "Loading…": "Učitavam…",
     "Protected": "Zaštićeno",

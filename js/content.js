@@ -276,7 +276,9 @@
     if (st.instagram != null) each("instagram", (a) => { a.setAttribute("href", st.instagram || "#"); a.hidden = !st.instagram; });
     if (st.linkedin != null) each("linkedin", (a) => { a.setAttribute("href", st.linkedin || "#"); a.hidden = !st.linkedin; });
     if (st.copyright) each("copyright", (n) => { n.textContent = st.copyright; });
-    if (st.cookie_text) each("cookie", (n) => { n.textContent = st.cookie_text; });
+    // stari zadani tekst (prije politike privatnosti) se ignorira; link na politiku ostaje
+    if (st.cookie_text && st.cookie_text !== "This website uses cookies. By continuing to browse, you accept the use of cookies.")
+      each("cookie", (n) => { const a = n.querySelector(".cookie-more"); n.textContent = st.cookie_text + " "; if (a) n.appendChild(a); });
     if (st.contact_title) each("contact-title", (n) => { n.textContent = ""; lines(st.contact_title).forEach((x) => n.appendChild(x)); });
     if (st.projects_title) each("projects-title", (n) => { n.textContent = st.projects_title; });
     // ostali tekstovi (footer, izbornik, gumbi, kontakt forma, cookie…) – admin → Footer / Postavke

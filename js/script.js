@@ -618,6 +618,8 @@
       vid.src = info.url; vid.controls = true; vid.playsInline = true; vid.preload = "metadata";
       box.appendChild(vid);
     } else {
+      // YouTube/Vimeo se učitava tek uz pristanak (kolačići „Prihvati”) ili klikom – zbog privatnosti
+      const load = () => {
       const f = document.createElement("iframe");
       f.src = info.provider === "youtube"
         ? `https://www.youtube-nocookie.com/embed/${info.id}?rel=0&modestbranding=1&playsinline=1`
@@ -627,7 +629,22 @@
       f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
       f.allowFullscreen = true;
       f.referrerPolicy = "strict-origin-when-cross-origin";
+      box.textContent = "";
       box.appendChild(f);
+      };
+      if (storage.get("redo-cookie") === "accept") load();
+      else {
+        const name = info.provider === "youtube" ? "YouTube" : "Vimeo";
+        const ph = document.createElement("button");
+        ph.type = "button"; ph.className = "pv-consent";
+        const b = document.createElement("span"); b.className = "pv-consent-play"; b.setAttribute("aria-hidden", "true");
+        const t = document.createElement("span"); t.className = "pv-consent-t"; t.textContent = "Play video (" + name + ")";
+        const n = document.createElement("span"); n.className = "pv-consent-n";
+        n.textContent = "The video loads from " + name + ", which receives your IP address.";
+        ph.append(b, t, n);
+        ph.addEventListener("click", load);
+        box.appendChild(ph);
+      }
     }
     return box;
   }

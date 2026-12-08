@@ -35,9 +35,7 @@
   <meta name="twitter:image" content="https://redoredizajn.vercel.app/slike/web/og-image.jpg">
 
   <!-- Naslovi: Monument Extended (mapa fonts/). Tekst: Source Sans 3 (Google Fonts). -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="fonts/source-sans-3.css">
 
   <link rel="stylesheet" href="css/style.css">
   <script type="application/ld+json">
@@ -415,7 +413,7 @@
   </div>
   <div class="footer-bottom-row">
     <p>© <span data-year>2026</span> <span data-cms="copyright">Agency Redo. All rights reserved.</span></p>
-    <a href="#terms" data-t="terms" data-t-href="terms_url">Terms &amp; Conditions</a>
+    <span class="footer-legal"><a href="privacy.html" data-t="privacy_link">Privacy policy</a><a href="#terms" data-t="terms" data-t-href="terms_url">Terms &amp; Conditions</a></span>
   </div>
 </footer>
 
@@ -453,8 +451,8 @@
 
 <!-- ======================= COOKIE BANNER ======================= -->
 <div class="cookie-banner is-hidden" id="cookie-banner" role="dialog" aria-label="Cookies">
-  <p data-cms="cookie">This website uses cookies. By continuing to browse, you accept the use of cookies.</p>
-  <button type="button" data-cookie="decline" data-t="cookie_decline">Decline</button>
+  <p data-cms="cookie">We only store what the site needs to work – no tracking, no ads. “Accept” also lets YouTube and Vimeo videos load automatically. <a class="cookie-more" href="privacy.html" data-t="privacy_link">Privacy policy</a></p>
+  <button type="button" data-cookie="decline" data-t="cookie_decline">Only necessary</button>
   <button type="button" data-cookie="accept" data-t="cookie_accept">Accept</button>
 </div>
 
