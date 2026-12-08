@@ -818,8 +818,13 @@ body.menu-open .tab-nav { opacity: 0; pointer-events: none; }
   transition: transform 1s var(--ease), opacity .8s ease;
 }
 .about-hero.is-in .word { opacity: 1; transform: none; }
+.about-hero .flex-gap { display: block; height: 1em; }
 @media (max-width: 768px) {
-  .about-hero { font-size: 19px; line-height: 1 !important; margin-bottom: 100px; }
+  .about-hero { font-size: 19px; line-height: 1.05 !important; margin-bottom: 100px; }
+  /* na mobitelu tekst teče slobodno (bez ručnih prijeloma koji ostavljaju jednu riječ u redu) */
+  .about-hero { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .28em; }
+  .about-hero .flex-line { display: contents; }
+  .about-hero br, .about-hero .flex-gap { display: block; flex-basis: 100%; height: .9em; }
 }
 
 .about-media {

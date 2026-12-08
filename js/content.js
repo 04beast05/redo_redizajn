@@ -322,7 +322,7 @@
     const hero = $(".about-hero");
     if (hero && Array.isArray(d.hero) && d.hero.length) {
       hero.textContent = "";
-      d.hero.forEach((t) => hero.appendChild(t.trim() ? el("span", { class: "flex-line", text: t }) : el("br")));
+      d.hero.forEach((t) => hero.appendChild(t.trim() ? el("span", { class: "flex-line", text: t }) : el("span", { class: "flex-gap", "aria-hidden": "true" })));
     }
     const media = $(".about-media");
     if (media && d.video_url) {

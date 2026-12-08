@@ -34,12 +34,17 @@
     <aside class="side">
       <div class="side-top">
         <img class="side-logo" src="../slike/redo_multimediaagency1.png" alt="Agency Redo">
+        <button class="bell" id="bell" type="button" aria-label="Obavijesti" aria-expanded="false" aria-controls="notif-panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span class="bell-n" id="bell-n" hidden>0</span>
+        </button>
         <button class="burger" id="burger" type="button" aria-label="Izbornik" aria-expanded="false" aria-controls="side-nav"><span></span><span></span></button>
       </div>
       <nav class="side-nav" id="side-nav" aria-label="Admin">
+        <button data-tab="overview" class="nav-home">Pregled</button>
         <p class="nav-group">Stranice</p>
         <button data-tab="home">Naslovnica</button>
-        <button data-tab="projects" class="is-active">Projekti</button>
+        <button data-tab="projects">Projekti</button>
         <button data-tab="categories">Kategorije</button>
         <button data-tab="about">About</button>
         <button data-tab="services">Services</button>
@@ -54,7 +59,8 @@
         <button data-tab="shares">Za klijente</button>
       </nav>
       <div class="side-bottom">
-        <a href="../index.html" target="_blank" rel="noopener">Otvori stranicu ↗</a>
+        <button class="site-pill" id="site-pill" type="button" hidden>Stranica</button>
+        <a href="../index.html?preview=1" target="_blank" rel="noopener">Otvori stranicu ↗</a>
         <span class="side-user" id="side-user"></span>
         <button class="link" id="logout" type="button">Odjava</button>
       </div>
@@ -72,6 +78,7 @@
     </div>
   </section>
 
+  <div class="notif-panel" id="notif-panel" hidden role="dialog" aria-label="Obavijesti"></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="../js/config.js"></script>

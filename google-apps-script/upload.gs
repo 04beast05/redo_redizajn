@@ -313,8 +313,9 @@ function shareActive(folderId) {
    3. APIs & Services → Credentials → + Create credentials → API key → kopiraj ga
    4. Klikni na novi ključ (Edit) i ograniči ga:
         Application restrictions: Websites →
+          https://agencyredo.com/*
+          https://www.agencyredo.com/*
           https://redoredizajn.vercel.app/*
-          https://agencyredo.com/*            (kad prebaciš domenu)
         API restrictions: Restrict key → Google Drive API → Save
    5. Admin → Za klijente → "Postavke reprodukcije videa" → zalijepi ključ → Spremi
    ========================================================= */

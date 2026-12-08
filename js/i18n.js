@@ -442,10 +442,13 @@
 
   const map = new Map();
   const looksLikeLink = (s) => /^(https?:\/\/)?(www\.)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(String(s).trim());
-  const addPairs = (obj) => {
+  // tekst je već na hrvatskom (kvačice ili tipične hrvatske riječi) – ne „prevodi” ga na hrvatski
+  const looksCroatian = (s) => /[čćžšđ]/i.test(s) || /(^|[^\p{L}])(o nama|nama|je|za|smo|su|početna|radovi|usluge|kontakt|projekti|naše|naši|vaše|vaši|koji|koja|kako|što|sve|sa sjedištem)([^\p{L}]|$)/iu.test(s);
+  const addPairs = (obj, fromHr) => {
     Object.keys(obj || {}).forEach((en) => {
       const hr = obj[en];
       if (typeof hr !== "string" || !hr.trim()) return;
+      if (!fromHr && looksCroatian(en)) return; // npr. "O nama" → "Oh ime" (pogrešan automatski prijevod)
       // greškom upisan link umjesto prijevoda (npr. "Website" → "nekastranica.hr") – preskoči
       if (looksLikeLink(hr) && !looksLikeLink(en)) return;
       map.set(normLines(en).toLowerCase(), normLines(hr));
@@ -474,7 +477,7 @@
       }
       return null;
     }
-    return isUpper(s) ? hit.toUpperCase() : hit;
+    return isUpper(s) && s.replace(/[^A-Za-zČĆŽŠĐčćžšđ]/g, "").length > 3 ? hit.toUpperCase() : hit; // kratice (AD, PR) ne pretvaraj u VELIKA slova
   }
 
   const SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, svg: 1, SVG: 1, CODE: 1 };
@@ -581,7 +584,7 @@
       if (en && en.content) document.title = en.content;
       // tekstovi koji su u adminu napisani na hrvatskom → engleski
       map.clear();
-      addPairs(pairsEn);
+      addPairs(pairsEn, true);
       if (!map.size) return;
     } else {
       addPairs(pairsHr);

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>404 – Stranica ne postoji | Agency Redo</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/slike/web/favicon-32.png">
+  <link rel="stylesheet" href="/fonts/source-sans-3.css">
+  <style>
+    @font-face { font-family: "Monument Extended"; src: url("/fonts/MonumentExtended-Ultrabold.otf") format("opentype"); font-weight: 800; font-display: swap; }
+    :root { color-scheme: only light; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: #fff; color: #000; font-family: "Source Sans 3", system-ui, sans-serif; }
+    main { min-height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(24px, 5vw, 60px); }
+    .logo img { height: 40px; width: auto; filter: invert(1); }
+    .big { font-family: "Monument Extended", "Arial Black", sans-serif; font-weight: 800; font-size: clamp(110px, 26vw, 380px); line-height: .82; letter-spacing: -.03em; margin: 0; }
+    h1 { font-family: "Monument Extended", "Arial Black", sans-serif; font-weight: 800; text-transform: uppercase; font-size: clamp(20px, 2.6vw, 34px); margin: 26px 0 12px; }
+    p { font-size: clamp(17px, 1.4vw, 20px); color: #555; max-width: 40ch; margin: 0 0 34px; line-height: 1.45; }
+    .links { display: flex; flex-wrap: wrap; gap: 12px; }
+    .links a { display: inline-flex; align-items: center; gap: 10px; padding: 14px 22px; border: 1px solid #000; color: #000; text-decoration: none; font-size: 16px; transition: background .2s, color .2s; }
+    .links a:first-child, .links a:hover { background: #000; color: #fff; }
+    .links a:first-child:hover { background: #333; }
+    .foot { font-size: 14px; color: #888; }
+    .foot a { color: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="logo" href="/index.html" aria-label="Agency Redo"><img src="/slike/redo_multimediaagency1.png" alt="Agency Redo"></a>
+    <div>
+      <p class="big" aria-hidden="true">404</p>
+      <h1 data-hr="Ova stranica ne postoji" data-en="This page doesn't exist">Ova stranica ne postoji</h1>
+      <p data-hr="Link je možda pogrešan ili je stranica premještena. Krenite s naslovnice ili pogledajte naše radove." data-en="The link may be wrong or the page has moved. Start from the homepage or have a look at our work.">Link je možda pogrešan ili je stranica premještena. Krenite s naslovnice ili pogledajte naše radove.</p>
+      <div class="links">
+        <a href="/index.html" data-hr="Naslovnica →" data-en="Homepage →">Naslovnica →</a>
+        <a href="/projects.html" data-hr="Radovi" data-en="Work">Radovi</a>
+        <a href="/contact.html" data-hr="Kontakt" data-en="Contact">Kontakt</a>
+      </div>
+    </div>
+    <p class="foot">Agency Redo · Osijek · <a href="mailto:os.agency.redo@gmail.com">os.agency.redo@gmail.com</a></p>
+  </main>
+  <script>
+    (function () {
+      var en = false; try { en = localStorage.getItem("redo-lang") === "en"; } catch (e) {}
+      if (!en) return;
+      document.documentElement.lang = "en";
+      document.title = "404 – Page not found | Agency Redo";
+      document.querySelectorAll("[data-en]").forEach(function (el) { el.textContent = el.getAttribute("data-en"); });
+    })();
+  </script>
+</body>
+</html>

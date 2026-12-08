@@ -371,7 +371,8 @@
     loginEl.hidden = true;
     panelEl.hidden = false;
     $("#side-user").textContent = session.user.email;
-    go(location.hash.slice(1) || "projects");
+    go(location.hash.slice(1) || "overview");
+    startNotifs();
     setTimeout(() => autoTranslate().catch(() => {}), 4000);   // dovrši prijevode u pozadini
   }
 
@@ -385,7 +386,7 @@
      NAVIGACIJA
      ========================================================= */
   const views = {};
-  let current = "projects";
+  let current = "overview";
   // nespremljene promjene (About, Services, Postavke, tekst naslovnice)
   let unsaved = false;
   /* ---------- AUTOMATSKO SPREMANJE ----------
@@ -446,6 +447,7 @@
 
   // kratki opis ispod naslova + link na tu stranicu weba (samo izgled)
   const VIEW_INFO = {
+    overview: ["Sve novo na jednom mjestu. Klikni pločicu ili stavku za detalje.", "../index.html"],
     home: ["Videi, slike u valu i tekst na početnoj stranici.", "../index.html"],
     projects: ["Projekti na stranici Projects. Klikni projekt za uređivanje ili dodaj novi.", "../projects.html"],
     categories: ["Kategorije projekata – kartice na stranici Projects i izbor usluge u kontakt formi.", "../projects.html"],
@@ -457,7 +459,7 @@
     messages: ["Poruke poslane preko kontakt forme.", ""],
     shares: ["Pošalji klijentu galeriju fotografija, video na pregled ili gotove radove. Za svako dijeljenje biraš smije li preuzimati, birati, komentirati i odobriti.", ""],
     files: ["Datoteke koje klijenti pošalju preko skrivene stranice /upload (spremaju se u Google Drive). Link šalješ samo kome želiš.", "../upload"],
-    briefs: ["Briefovi koje klijenti ispune na stranici brief.html. Pošalji im link: redoredizajn.vercel.app/brief.html", "../brief.html"]
+    briefs: ["Briefovi koje klijenti ispune na stranici Brief projekta. Link za slanje kopiraš na Pregledu (Brze radnje).", "../brief.html"]
   };
   function addViewInfo(tab) {
     const info = VIEW_INFO[tab || current];
@@ -477,7 +479,7 @@
   new MutationObserver(() => { if (view.querySelector(".view-head")) addViewInfo(); }).observe(view, { childList: true });
 
   async function go(tab) {
-    if (!views[tab]) tab = "projects";
+    if (!views[tab]) tab = "overview";
     await flushAuto();           // prvo spremi ono što se još nije stiglo spremiti
     unsaved = false;
     autoFn = null;
@@ -490,6 +492,8 @@
     try {
       await views[tab]();
       addViewInfo(tab);
+      if (["messages", "files", "shares"].includes(tab)) markSeen(tab);
+      if (tab === "briefs") setTimeout(() => refreshNotifs(false), 1500);
     } catch (e) {
       console.error(e);
       view.textContent = "";
@@ -540,10 +544,11 @@
       ),
       list.length
         ? h("div", { class: "plist" }, list.map((p) =>
-            h("div", { class: "pitem" + (p.published ? "" : " is-frozen"), tabindex: "0", onclick: () => projectEditor(p),
+            h("div", { class: "pitem" + (p.published ? "" : " is-frozen"), "data-id": p.id, tabindex: "0", onclick: () => projectEditor(p),
               onkeydown: (e) => { if (e.key === "Enter") projectEditor(p); } },
               h("div", { class: "thumb", style: p.cover_url && !isVideo(p.cover_url) ? `background-image:url("${p.cover_url}")` : "" },
                 p.cover_url && isVideo(p.cover_url) ? mediaEl(p.cover_url) : null,
+                grip(),
                 !p.published ? h("span", { class: "frozen-tag", text: "Zamrznut" }) : null),
               h("div", { class: "meta" },
                 h("b", { text: p.title }),
@@ -562,6 +567,24 @@
             )))
         : h("p", { class: "empty", text: "Još nema projekata. Klikni „+ Novi projekt”." })
     );
+    if (list.length > 1) {
+      view.querySelector(".view-head").after(h("p", { class: "hint drag-hint", text: "Povuci karticu (na mobitelu ručku ⠿) da promijeniš redoslijed projekata na stranici." }));
+      sortable(view.querySelector(".plist"), ".pitem", async (order) => {
+        // zadrži postojeće "mjesto" ostalih projekata: novi redoslijed dobiva iste brojeve
+        const ids = order.map((el) => el.dataset.id);
+        const slots = list.map((p) => Number(p.sort) || 0).sort((a, b) => a - b);
+        const uniq = new Set(slots).size === slots.length ? slots : list.map((_, i) => (i + 1) * 10);
+        try {
+          await Promise.all(ids.map((id, i) => {
+            const pr = list.find((x) => x.id === id);
+            if (pr && Number(pr.sort) === uniq[i]) return null;
+            if (pr) pr.sort = uniq[i];
+            return q(sb.from("projects").update({ sort: uniq[i] }).eq("id", id));
+          }));
+          toast("Redoslijed spremljen.");
+        } catch (e) { toast("Greška: " + errText(e), true); refresh(); }
+      }, { grid: true });
+    }
   };
 
   /* =========================================================
@@ -1080,8 +1103,8 @@
       const name = h("input", { type: "text", value: c.name });
       const slug = h("input", { type: "text", value: c.slug });
       const sort = h("input", { type: "number", value: c.sort, style: "max-width:80px" });
-      return ownSave(h("tr", null,
-        h("td", null, name), h("td", null, slug), h("td", null, sort),
+      return ownSave(h("tr", { "data-id": c.id, "data-sortin": "" },
+        h("td", { class: "td-grip" }, grip()), h("td", null, name), h("td", null, slug), h("td", null, sort),
         h("td", null,
           h("button", { class: "btn btn-sm btn-danger", text: "Obriši", onclick: async () => {
             if (!confirm(`Obrisati kategoriju „${c.name}”? Njeni projekti ostaju u adminu, ali bez kategorije se ne prikazuju na stranici.`)) return;
@@ -1103,8 +1126,8 @@
       h("div", { class: "box" },
         h("p", { class: "hint", style: "margin:0 0 18px", text: "Kategorije su sekcije na stranici Projects i stavke u izborniku. Slug je dio adrese (npr. projects.html#cinema)." }),
         h("div", { class: "table-wrap" }, h("table", { class: "table" },
-          h("thead", null, h("tr", null, h("th", { text: "Naziv" }), h("th", { text: "Slug" }), h("th", { text: "Redoslijed" }), h("th"))),
-          h("tbody", null, rows)
+          h("thead", null, h("tr", null, h("th"), h("th", { text: "Naziv" }), h("th", { text: "Slug" }), h("th", { text: "Redoslijed" }), h("th"))),
+          h("tbody", { class: "cat-body" }, rows)
         ))
       ),
       h("div", { class: "box" },
@@ -1119,6 +1142,15 @@
         } })
       )
     );
+    sortable(view.querySelector(".cat-body"), "tr", async (order) => {
+      try {
+        await Promise.all(order.map((tr, k) => {
+          const inp = tr.querySelector('input[type="number"]'); if (inp) inp.value = k + 1;
+          return q(sb.from("categories").update({ sort: k + 1 }).eq("id", tr.dataset.id));
+        }));
+        toast("Redoslijed kategorija spremljen.");
+      } catch (e) { toast("Greška: " + errText(e), true); refresh(); }
+    }, { ghost: (tr) => h("div", { class: "sort-ghost-row", text: (tr.querySelector("input") || {}).value || "" }) });
   };
 
   /* =========================================================
@@ -1638,13 +1670,14 @@
       h("div", { class: "view-head" }, h("h1", { text: "Postavke" }),
         h("div", { class: "tools" })),
       h("p", { class: "hint", style: "margin:-10px 0 20px", text: "Kontakt podaci, Instagram, LinkedIn i tekstovi footera su u tabu Footer." }),
+      siteModeBox(st),
       h("div", { class: "box stack" },
         h("h2", { text: "Naslovi" }),
         F("Naslov na stranici Contact", "contact_title", "Novi red = prijelom", 3),
         F("Naslov stranice Projects", "projects_title"),
         F("Cookie obavijest", "cookie_text", null, 2)
       ),
-      textBox("Izbornik i gumbi", TEXTS.nav.slice(4), "Prazno = ostaje zadani tekst. Piši na engleskom – hrvatski prijevod upiši u tabu Prijevodi."),
+      textBox("Izbornik i gumbi", TEXTS.nav.slice(4), "Prazno = ostaje zadani tekst. Prijevod na drugi jezik napravi se sam (ispraviti ga možeš u tabu Prijevodi)."),
       textBox("Kontakt forma", TEXTS.contact),
       textBox("Naslovnica – „Započni projekt” (na dnu)", TEXTS.start),
       textBox("Cookie gumbi", TEXTS.cookie),
@@ -1660,7 +1693,7 @@
      Svaki tekst sa stranice se sam prevede: engleski → hrvatski,
      a ono što napišeš na hrvatskom → engleski. Ovdje samo ispravljaš.
      ========================================================= */
-  const TR_SKIP_KEY = /(url|link|slug|^id$|email|phone|instagram|linkedin|created|sort|year|video|cover|gallery|website|columns|^clients?$|^seo$|_url$|^order$|^client$)/i;
+  const TR_SKIP_KEY = /(url|link|slug|^id$|email|phone|instagram|linkedin|created|sort|year|video|cover|gallery|website|columns|^clients?$|^seo$|_url$|^order$|^client$|site_mode|maintenance_|api_key)/i;
   const I18N = () => window.REDO_I18N || { DICT: {}, normLines: (x) => String(x).trim() };
 
   // skupi sve tekstove sa stranice (grupirano po mjestu gdje se pojavljuju)
@@ -1732,11 +1765,13 @@
   function scheduleTranslate() { clearTimeout(trTimer); trTimer = setTimeout(() => autoTranslate(), 2500); }
   // prevede sve što još nije prevedeno; vraća broj novih prijevoda
   // makni prijevode naziva projekata / klijenata i linkove upisane kao prijevod
+  // kratki hrvatski tekstovi (npr. „O nama”) Google zna krivo prepoznati – tretiraj ih kao hrvatske
+  const looksCroatian = (t) => /[čćžšđ]/i.test(t) || /(^|[^\p{L}])(o nama|nama|je|za|smo|su|početna|radovi|usluge|kontakt|projekti|naše|naši|vaše|vaši|koji|koja|kako|što|sve|sa sjedištem)([^\p{L}]|$)/iu.test(t);
   function stripProtected(protect, ...objs) {
     const isLink = (v) => /^(https?:\/\/)?(www\.)?[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(String(v || "").trim());
     let n = 0;
-    objs.forEach((o) => Object.keys(o).forEach((k) => {
-      if ((protect && protect.has(I18N().normLines(k).toLowerCase())) || (isLink(o[k]) && !isLink(k))) { delete o[k]; n++; }
+    objs.forEach((o, idx) => Object.keys(o).forEach((k) => {
+      if ((protect && protect.has(I18N().normLines(k).toLowerCase())) || (isLink(o[k]) && !isLink(k)) || (idx === 0 && looksCroatian(k))) { delete o[k]; n++; }
     }));
     return n;
   }
@@ -1759,7 +1794,7 @@
         while (todo.length) {
           const t = todo.shift();
           try {
-            const hr = await translateText(t, "hr");
+            const hr = looksCroatian(t) ? { src: "hr", text: "" } : await translateText(t, "hr");
             if (hr.src === "hr" || hr.src.startsWith("bs") || hr.src.startsWith("sr")) {
               const en = await translateText(t, "en");
               if (en.text && norm(en.text) !== t) { pairsEn[t] = keepCase(t, norm(en.text)); added++; }
@@ -2141,7 +2176,8 @@
       if (!items.length) { itemsBox.append(h("p", { class: "hint", text: "Još nema datoteka." })); return; }
       items.forEach((it, i) => {
         const isMedia = /^(image|video)\//.test(it.mime);
-        itemsBox.append(h("div", { class: "share-item" },
+        itemsBox.append(h("div", { class: "share-item", "data-id": it.id },
+          grip(),
           isMedia ? h("img", { src: driveThumb(it.drive_id), alt: "", loading: "lazy", onerror: (e) => { e.target.replaceWith(h("span", { class: "share-item-ph", text: "…" })); } }) : h("span", { class: "share-item-ph", text: (it.name.split(".").pop() || "").toUpperCase().slice(0, 4) }),
           h("span", { class: "share-item-name", text: it.name }),
           h("span", { class: "file-size", text: fileSize(it.size) }),
@@ -2181,6 +2217,13 @@
         } catch (e) { lab.textContent = "Greška: " + errText(e); row.classList.add("is-err"); }
       }
     }
+    sortable(itemsBox, ".share-item", async (order) => {
+      const ids = order.map((el) => el.dataset.id);
+      items = ids.map((id) => items.find((x) => x.id === id)).filter(Boolean);
+      try { await Promise.all(items.map((x, k) => q(sb.from("share_items").update({ sort: k }).eq("id", x.id)))); toast("Redoslijed spremljen."); }
+      catch (e) { toast("Greška: " + errText(e), true); }
+      renderItems();
+    }, { scroller: () => drawer });
     fileIn.addEventListener("change", () => { addFiles(fileIn.files); fileIn.value = ""; });
     ["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("is-over"); }));
     ["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("is-over"); }));
@@ -2283,6 +2326,301 @@
     );
     try { await loadData(); } catch (e) { toast("Greška: " + errText(e), true); }
   }
+
+  /* =========================================================
+     POVUCI I ISPUSTI (redoslijed) – miš: cijela kartica,
+     mobitel/tablet: ručka ⠿ (da se stranica i dalje može skrolati)
+     ========================================================= */
+  function grip(title) {
+    return h("span", { class: "grip", title: title || "Povuci za promjenu redoslijeda", "aria-hidden": "true", text: "⠿" });
+  }
+  function sortable(container, itemSel, onEnd, opts) {
+    opts = opts || {};
+    container.classList.add("is-sortable");
+    container.addEventListener("pointerdown", (e) => {
+      const item = e.target.closest(itemSel);
+      if (!item || !container.contains(item) || e.button !== 0) return;
+      const onGrip = !!e.target.closest(".grip");
+      if (e.pointerType !== "mouse" && !onGrip) return;
+      if (!onGrip && e.target.closest("button, a, input, select, textarea, label, video, iframe")) return;
+      const sx = e.clientX, sy = e.clientY, pid = e.pointerId;
+      let dragging = false, ghost = null, offX = 0, offY = 0, startOrder = null;
+      if (onGrip) e.preventDefault();
+      const begin = (ev) => {
+        dragging = true;
+        startOrder = Array.from(container.querySelectorAll(itemSel));
+        const r = item.getBoundingClientRect();
+        offX = ev.clientX - r.left; offY = ev.clientY - r.top;
+        ghost = opts.ghost ? opts.ghost(item) : item.cloneNode(true);
+        ghost.classList.add("sort-ghost");
+        ghost.style.width = r.width + "px";
+        if (!opts.ghost) ghost.style.height = r.height + "px";
+        document.body.appendChild(ghost);
+        item.classList.add("is-dragging");
+        document.body.classList.add("is-sorting");
+      };
+      const move = (ev) => {
+        if (ev.pointerId !== pid) return;
+        if (!dragging) { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 7) return; begin(ev); }
+        ev.preventDefault();
+        ghost.style.transform = `translate(${ev.clientX - offX}px, ${ev.clientY - offY}px) rotate(1.2deg)`;
+        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const over = under && under.closest(itemSel);
+        if (over && over !== item && container.contains(over)) {
+          const r = over.getBoundingClientRect();
+          const after = opts.grid ? (ev.clientY > r.bottom - 6 || (ev.clientX > r.left + r.width / 2 && ev.clientY > r.top)) : ev.clientY > r.top + r.height / 2;
+          over.parentNode.insertBefore(item, after ? over.nextSibling : over);
+        }
+        const sc = opts.scroller ? opts.scroller() : null;
+        const edge = 70, top = sc ? sc.getBoundingClientRect().top : 0, bottom = sc ? sc.getBoundingClientRect().bottom : innerHeight;
+        const dy = ev.clientY < top + edge ? -14 : ev.clientY > bottom - edge ? 14 : 0;
+        if (dy) (sc || window).scrollBy(0, dy);
+      };
+      const end = (ev) => {
+        if (ev.pointerId !== pid) return;
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", end);
+        window.removeEventListener("pointercancel", end);
+        if (!dragging) return;
+        ghost.remove();
+        item.classList.remove("is-dragging");
+        document.body.classList.remove("is-sorting");
+        // klik nakon povlačenja ne smije otvoriti karticu
+        const stop = (ce) => { ce.stopPropagation(); ce.preventDefault(); };
+        container.addEventListener("click", stop, { capture: true, once: true });
+        setTimeout(() => container.removeEventListener("click", stop, { capture: true }), 60);
+        const order = Array.from(container.querySelectorAll(itemSel));
+        if (order.some((x, i) => x !== startOrder[i])) onEnd(order);
+      };
+      window.addEventListener("pointermove", move, { passive: false });
+      window.addEventListener("pointerup", end);
+      window.addEventListener("pointercancel", end);
+    });
+  }
+
+  /* =========================================================
+     STRANICA ONLINE / UNDER CONSTRUCTION
+     ========================================================= */
+  const MODE_TXT = { live: "Online", maintenance: "U izradi", off: "Isključena" };
+  function siteMode(st) { return ["live", "maintenance", "off"].includes(st.site_mode) ? st.site_mode : "live"; }
+  function paintModePill(mode) {
+    const p = $("#site-pill");
+    if (!p) return;
+    p.className = "site-pill is-" + mode;
+    p.textContent = "Stranica: " + MODE_TXT[mode];
+    p.hidden = false;
+  }
+  function siteModeBox(st) {
+    const mode = siteMode(st);
+    const on = h("input", { type: "checkbox", checked: mode !== "off" });
+    const uc = h("input", { type: "checkbox", checked: mode === "maintenance", disabled: mode === "off" });
+    const state = h("p", { class: "mode-state is-" + mode });
+    const paint = (m) => {
+      state.className = "mode-state is-" + m;
+      state.textContent = m === "live" ? "Stranica je online i svi je vide." : m === "maintenance"
+        ? "Posjetitelji vide stranicu „U izradi – uskoro se vraćamo”." : "Stranica je isključena – posjetitelji vide samo kratku poruku.";
+      uc.disabled = m === "off";
+      paintModePill(m);
+    };
+    const save = async () => {
+      const m = !on.checked ? "off" : uc.checked ? "maintenance" : "live";
+      if (m !== "live" && !confirm(m === "off" ? "Isključiti stranicu za sve posjetitelje?" : "Prikazati posjetiteljima stranicu „U izradi”?")) {
+        on.checked = siteMode(st) !== "off"; uc.checked = siteMode(st) === "maintenance"; return;
+      }
+      st.site_mode = m; paint(m);
+      try { await saveSettingsPart(["site_mode"], [], st); toast(m === "live" ? "Stranica je opet online." : m === "maintenance" ? "Uključen način „U izradi”." : "Stranica je isključena."); }
+      catch (e) { toast("Greška: " + errText(e), true); }
+    };
+    on.addEventListener("change", () => { if (!on.checked) uc.checked = false; save(); });
+    uc.addEventListener("change", save);
+    const msgHr = h("textarea", { rows: 2, placeholder: "U izradi smo. Uskoro se vraćamo s novom stranicom." }); msgHr.value = st.maintenance_hr || "";
+    const msgEn = h("textarea", { rows: 2, placeholder: "We're working on something new. Be back soon." }); msgEn.value = st.maintenance_en || "";
+    const saveMsg = async () => {
+      st.maintenance_hr = msgHr.value.trim(); st.maintenance_en = msgEn.value.trim();
+      try { await saveSettingsPart(["maintenance_hr", "maintenance_en"], [], st); toast("Poruka spremljena."); } catch (e) { toast("Greška: " + errText(e), true); }
+    };
+    msgHr.addEventListener("change", saveMsg); msgEn.addEventListener("change", saveMsg);
+    paint(mode);
+    return h("div", { class: "box mode-box", "data-noauto": "" },
+      h("div", { class: "section-title" }, h("h2", { text: "Stanje stranice" }),
+        h("a", { class: "btn btn-sm", href: "../index.html?preview=1", target: "_blank", rel: "noopener", text: "Pogledaj kao admin ↗", title: "Ti vidiš pravu stranicu i kad je isključena" })),
+      h("div", { class: "mode-switches" },
+        h("label", { class: "switch" }, on, h("span", { class: "track" }), "Stranica online"),
+        h("label", { class: "switch" }, uc, h("span", { class: "track" }), "Under construction (U izradi)")),
+      state,
+      h("details", { class: "mode-more" }, h("summary", { text: "Poruka na stranici „U izradi”" }),
+        h("div", { class: "row", style: "margin-top:12px" },
+          h("label", null, "Hrvatski", msgHr), h("label", null, "Engleski", msgEn)),
+        h("p", { class: "hint", text: "Prazno = zadani tekst. Linkovi za klijente (/s/…), /upload i politika privatnosti rade i kad je stranica isključena ili u izradi." })));
+  }
+
+  /* =========================================================
+     OBAVIJESTI – zvono (novi briefovi, poruke, datoteke, klijenti)
+     ========================================================= */
+  const SEEN_KEY = "redo-admin-seen";
+  const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const weekAgo = () => new Date(Date.now() - 7 * 864e5).toISOString();
+  const since = (tab) => lsGet(SEEN_KEY, {})[tab] || weekAgo();
+  function markSeen(tab) { const s = lsGet(SEEN_KEY, {}); s[tab] = new Date().toISOString(); lsSet(SEEN_KEY, s); notifs = notifs.filter((n) => n.tab !== tab || tab === "briefs"); paintBell(); }
+  const plural = (n, one, few, many) => { const d = n % 10, dd = n % 100; return n + " " + (d === 1 && dd !== 11 ? one : d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? few : many); };
+  const ago = (iso) => {
+    const s = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (s < 60) return "upravo"; if (s < 3600) return "prije " + Math.floor(s / 60) + " min";
+    if (s < 86400) return "prije " + Math.floor(s / 3600) + " h";
+    if (s < 7 * 86400) return "prije " + plural(Math.floor(s / 86400), "dan", "dana", "dana");
+    return new Date(iso).toLocaleDateString("hr-HR");
+  };
+  let notifs = [], notifSettings = null, filesCache = { t: 0, list: [] };
+  async function fetchNotifs() {
+    const out = [];
+    const safe = async (p) => { try { return await p; } catch (e) { return []; } };
+    const [br, ms, fb, sh] = await Promise.all([
+      safe(q(sb.from("briefs").select("id,name,company,services,created_at").eq("read", false).order("created_at", { ascending: false }).limit(30))),
+      safe(q(sb.from("contact_messages").select("id,name,service,created_at").gt("created_at", since("messages")).order("created_at", { ascending: false }).limit(30))),
+      safe(q(sb.from("share_feedback").select("share_id,kind,author,body,created_at,resolved").gt("created_at", since("shares")).in("kind", ["comment", "approve"]).order("created_at", { ascending: false }).limit(40))),
+      safe(q(sb.from("shares").select("id,title,client")))
+    ]);
+    br.forEach((b) => out.push({ tab: "briefs", kind: "brief", title: "Novi brief: " + (b.company || b.name || "klijent"), sub: b.services || "", time: b.created_at }));
+    ms.forEach((m) => out.push({ tab: "messages", kind: "msg", title: "Nova poruka: " + (m.name || ""), sub: m.service || "", time: m.created_at }));
+    const shareName = (id) => { const s = sh.find((x) => x.id === id) || {}; return s.client || s.title || "dijeljenje"; };
+    fb.filter((f) => f.kind === "approve" || !f.resolved).forEach((f) => out.push({
+      tab: "shares", kind: f.kind === "approve" ? "ok" : "comment",
+      title: f.kind === "approve" ? "Odobreno: " + shareName(f.share_id) : "Komentar (" + shareName(f.share_id) + ")",
+      sub: (f.author ? f.author + ": " : "") + (f.body || "").slice(0, 80), time: f.created_at }));
+    // datoteke s /upload (Google Drive) – najviše jednom u 5 minuta
+    try {
+      if (!notifSettings) notifSettings = await loadPage("settings");
+      if (notifSettings.upload_url) {
+        if (Date.now() - filesCache.t > 5 * 60e3) {
+          const res = await driveApi(notifSettings.upload_url, { action: "list" });
+          filesCache = { t: Date.now(), list: res.folders || [] };
+        }
+        filesCache.list.filter((d) => d.created && d.created > since("files")).forEach((d) =>
+          out.push({ tab: "files", kind: "file", title: "Nove datoteke: " + d.name.replace(/^\d{4}-\d\d-\d\d \d\d\.\d\d – /, ""), sub: plural(d.files.length, "datoteka", "datoteke", "datoteka"), time: d.created }));
+      }
+    } catch (e) { /* Drive nije dostupan – preskoči */ }
+    out.sort((a, b) => (b.time || "").localeCompare(a.time || ""));
+    return out;
+  }
+  const bell = $("#bell"), bellN = $("#bell-n"), notifPanel = $("#notif-panel");
+  function paintBell() {
+    const n = notifs.length;
+    bellN.textContent = n > 99 ? "99+" : String(n);
+    bellN.hidden = !n;
+    bell.classList.toggle("has-new", !!n);
+    bell.setAttribute("aria-label", n ? "Obavijesti – " + n + " novo" : "Obavijesti");
+    document.title = (n ? "(" + n + ") " : "") + "Admin - Agency Redo";
+    if (!notifPanel.hidden) renderNotifPanel();
+  }
+  const N_ICON = { brief: "✦", msg: "✉", file: "⇪", comment: "💬", ok: "✓" };
+  function renderNotifPanel() {
+    notifPanel.textContent = "";
+    notifPanel.append(h("div", { class: "np-head" }, h("b", { text: "Obavijesti" }),
+      notifs.length ? h("button", { class: "link", type: "button", text: "Označi sve kao viđeno", onclick: () => {
+        ["messages", "files", "shares"].forEach((t) => { const s = lsGet(SEEN_KEY, {}); s[t] = new Date().toISOString(); lsSet(SEEN_KEY, s); });
+        notifs = notifs.filter((x) => x.tab === "briefs"); paintBell();
+      } }) : null));
+    if (!notifs.length) { notifPanel.append(h("p", { class: "np-empty", text: "Sve je pregledano. Nema novih obavijesti." })); return; }
+    notifPanel.append(h("div", { class: "np-list" }, notifs.slice(0, 40).map((n) =>
+      h("button", { class: "np-item k-" + n.kind, type: "button", onclick: () => { toggleNotif(false); go(n.tab); } },
+        h("span", { class: "np-ic", text: N_ICON[n.kind] || "•" }),
+        h("span", { class: "np-txt" }, h("b", { text: n.title }), n.sub ? h("span", { text: n.sub }) : null),
+        h("span", { class: "np-time", text: n.time ? ago(n.time) : "" })))));
+  }
+  function toggleNotif(open) {
+    notifPanel.hidden = !open;
+    bell.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) renderNotifPanel();
+  }
+  bell.addEventListener("click", (e) => { e.stopPropagation(); toggleNotif(notifPanel.hidden); });
+  document.addEventListener("click", (e) => { if (!notifPanel.hidden && !notifPanel.contains(e.target)) toggleNotif(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !notifPanel.hidden) toggleNotif(false); });
+  async function refreshNotifs(announce) {
+    try { notifs = await fetchNotifs(); } catch (e) { return; }
+    paintBell();
+    if (announce && notifs.length) {
+      const c = (t) => notifs.filter((n) => n.tab === t).length;
+      const parts = [];
+      if (c("briefs")) parts.push(plural(c("briefs"), "novi brief", "nova briefa", "novih briefova"));
+      if (c("messages")) parts.push(plural(c("messages"), "nova poruka", "nove poruke", "novih poruka"));
+      if (c("files")) parts.push(plural(c("files"), "novo slanje datoteka", "nova slanja datoteka", "novih slanja datoteka"));
+      if (c("shares")) parts.push(plural(c("shares"), "novi odgovor klijenta", "nova odgovora klijenata", "novih odgovora klijenata"));
+      toast("Imaš " + parts.join(", ").replace(/, ([^,]*)$/, " i $1") + ". Klikni zvono 🔔");
+    }
+  }
+  let notifTimer = null;
+  function startNotifs() {
+    refreshNotifs(true);
+    clearInterval(notifTimer);
+    notifTimer = setInterval(() => { if (!document.hidden) refreshNotifs(false); }, 60e3);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshNotifs(false); });
+    loadPage("settings").then((st) => paintModePill(siteMode(st))).catch(() => {});
+    const pill = $("#site-pill"); if (pill) pill.onclick = () => go("overview");
+  }
+
+  /* =========================================================
+     PREGLED (početna admina)
+     ========================================================= */
+  views.overview = async function () {
+    const st = await loadPage("settings");
+    notifSettings = st;
+    const safe = async (p) => { try { return await p; } catch (e) { return []; } };
+    const [projects, briefs, msgs, fb, shares] = await Promise.all([
+      safe(q(sb.from("projects").select("id,title,published,created_at").order("created_at", { ascending: false }))),
+      safe(q(sb.from("briefs").select("id,name,company,read,created_at").order("created_at", { ascending: false }).limit(10))),
+      safe(q(sb.from("contact_messages").select("id,name,created_at").order("created_at", { ascending: false }).limit(10))),
+      safe(q(sb.from("share_feedback").select("share_id,kind,author,body,created_at,resolved").neq("kind", "select").order("created_at", { ascending: false }).limit(10))),
+      safe(q(sb.from("shares").select("id,title,client,approved_at,enabled,expires_at")))
+    ]);
+    const hour = new Date().getHours();
+    const hello = hour < 11 ? "Dobro jutro" : hour < 18 ? "Dobar dan" : "Dobra večer";
+    const count = (t) => notifs.filter((n) => n.tab === t).length;
+    const tile = (tab, label, big, sub, isNew) => h("button", { class: "tile" + (isNew ? " is-new" : ""), type: "button", onclick: () => go(tab) },
+      h("span", { class: "tile-label", text: label }), h("span", { class: "tile-big", text: String(big) }),
+      h("span", { class: "tile-sub", text: sub }), h("span", { class: "tile-go", "aria-hidden": "true", text: "→" }));
+    const frozen = projects.filter((p) => !p.published).length;
+    const unread = briefs.filter((b) => !b.read).length;
+    const activeShares = shares.filter((s) => s.enabled !== false && (!s.expires_at || new Date(s.expires_at) > new Date())).length;
+    const shareName = (id) => { const s = shares.find((x) => x.id === id) || {}; return s.client || s.title || "dijeljenje"; };
+    const feed = []
+      .concat(briefs.map((b) => ({ tab: "briefs", k: "brief", t: "Brief – " + (b.company || b.name), time: b.created_at })))
+      .concat(msgs.map((m) => ({ tab: "messages", k: "msg", t: "Poruka – " + m.name, time: m.created_at })))
+      .concat(fb.map((f) => ({ tab: "shares", k: f.kind === "approve" ? "ok" : "comment", t: (f.kind === "approve" ? "Odobreno – " : "Komentar – ") + shareName(f.share_id) + (f.author ? " (" + f.author + ")" : ""), time: f.created_at })))
+      .concat(projects.slice(0, 6).map((p) => ({ tab: "projects", k: "proj", t: "Projekt dodan – " + p.title, time: p.created_at })))
+      .concat(filesCache.list.slice(0, 6).map((d) => ({ tab: "files", k: "file", t: "Datoteke – " + d.name.replace(/^\d{4}-\d\d-\d\d \d\d\.\d\d – /, ""), time: d.created })))
+      .filter((x) => x.time).sort((a, b) => b.time.localeCompare(a.time)).slice(0, 12);
+    const copy = async (url, what) => { try { await navigator.clipboard.writeText(url); toast("Kopiran link " + what + ": " + url); } catch (e) { prompt("Kopiraj:", url); } };
+
+    view.textContent = "";
+    view.append(
+      h("div", { class: "view-head" }, h("h1", { text: hello }),
+        h("div", { class: "tools" }, h("span", { class: "hint", text: new Date().toLocaleDateString("hr-HR", { weekday: "long", day: "numeric", month: "long" }) }))),
+      h("div", { class: "tiles" },
+        tile("briefs", "Briefovi", unread, unread ? "nepročitano" : "sve pročitano", unread > 0),
+        tile("messages", "Poruke", count("messages"), count("messages") ? "novo od zadnjeg pregleda" : "nema novih", count("messages") > 0),
+        tile("files", "Datoteke", count("files"), count("files") ? "novih slanja" : "nema novih", count("files") > 0),
+        tile("shares", "Za klijente", count("shares"), count("shares") ? "novih odgovora" : plural(activeShares, "aktivan link", "aktivna linka", "aktivnih linkova"), count("shares") > 0),
+        tile("projects", "Projekti", projects.length, frozen ? plural(frozen, "zamrznut", "zamrznuta", "zamrznutih") : "svi vidljivi", false)),
+      h("div", { class: "ov-grid" },
+        h("div", { class: "box" },
+          h("div", { class: "section-title" }, h("h2", { text: "Zadnja ažuriranja" }), h("button", { class: "btn btn-sm", type: "button", text: "Osvježi", onclick: () => { filesCache.t = 0; refreshNotifs(false).then(refresh); } })),
+          feed.length ? h("div", { class: "feed" }, feed.map((f) => h("button", { class: "feed-item k-" + f.k, type: "button", onclick: () => go(f.tab) },
+            h("span", { class: "np-ic", text: ({ brief: "✦", msg: "✉", file: "⇪", comment: "💬", ok: "✓", proj: "▦" })[f.k] }),
+            h("span", { class: "feed-t", text: f.t }), h("span", { class: "np-time", text: ago(f.time) }))))
+            : h("p", { class: "hint", text: "Još nema aktivnosti." })),
+        h("div", { class: "stack" },
+          siteModeBox(st),
+          h("div", { class: "box" },
+            h("h2", { text: "Brze radnje" }),
+            h("div", { class: "quick" },
+              h("button", { class: "btn btn-primary", type: "button", text: "+ Novi projekt", onclick: async () => { await go("projects"); projectEditor(null); } }),
+              h("button", { class: "btn", type: "button", text: "+ Dijeljenje s klijentom", onclick: () => go("shares") }),
+              h("button", { class: "btn", type: "button", text: "Kopiraj link za brief", onclick: () => copy(location.origin + "/brief.html", "za brief") }),
+              h("button", { class: "btn", type: "button", text: "Kopiraj link za slanje datoteka", onclick: () => copy(location.origin + "/upload", "za slanje datoteka") }))))
+      )
+    );
+  };
 
   /* =========================================================
      BRIEFOVI (brief.html) – pregled + PDF

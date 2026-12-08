@@ -67,6 +67,7 @@
       if (/pin/.test(e.message)) { showPin(!!pin); return; }
       say("This link doesn't exist or has expired."); return;
     }
+    if (!S || !Array.isArray(S.items)) { S = null; say("This link doesn't exist or has expired."); return; }
     if (pin) ls.set(PIN_KEY, pin);
     $("#share-pin").hidden = true;
     say("");
@@ -342,6 +343,9 @@
   });
 
   // prijevod se primijeni kasnije – osvježi dinamičke tekstove
-  setTimeout(() => { if (S) { $("#sv-text").placeholder = T("Write a comment…"); $("#sd-name").placeholder = T("Name"); $("#sd-note").placeholder = T("Note (optional)"); render(); } }, 1300);
+  setTimeout(() => {
+    $("#sv-text").placeholder = T("Write a comment…"); $("#sd-name").placeholder = T("Name"); $("#sd-note").placeholder = T("Note (optional)");
+    if (S) render();
+  }, 1300);
   Promise.all([loadKey()]).then(load);
 })();
