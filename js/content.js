@@ -67,6 +67,13 @@
       try { if (window.REDO_I18N) window.REDO_I18N.init(i18nPairs, i18nPairsEn); } catch (e) { console.warn("[Redo] prijevod:", e); }
       const s = document.createElement("script");
       s.src = "js/script.js";
+      s.onload = () => {
+        if (!window.REDO_PREVIEW_ID) return;
+        setTimeout(() => {
+          const card = Array.from(document.querySelectorAll(".project-card")).find((c) => { try { return JSON.parse(c.dataset.project).id === window.REDO_PREVIEW_ID; } catch (e) { return false; } });
+          if (card) card.click();
+        }, 900);
+      };
       document.body.appendChild(s);
     });
   }
@@ -401,8 +408,24 @@
     jobs.push(api("page_content?select=data&key=eq.home").then(late((r) => renderHomeText(r[0] && r[0].data))));
   }
   if (page === "projects") {
-    jobs.push(Promise.all([catsP, api("projects?select=*&published=eq.true&order=sort.asc,created_at.desc")])
-      .then(late(([c, p]) => renderProjects(c, p))));
+    // pregled nacrta iz admina: projects.html?preview=ID.TOKEN
+    const pv = (new URLSearchParams(location.search).get("preview") || "").match(/^([0-9a-f-]{36})\.([0-9a-f]{16,64})$/i);
+    const previewP = pv ? fetch(base + "rpc/project_preview", { method: "POST", headers: { apikey: cfg.supabaseKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_id: pv[1], p_token: pv[2] }) }).then((r) => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+    jobs.push(Promise.all([catsP, api("projects?select=*&published=eq.true&order=sort.asc,created_at.desc"), previewP])
+      .then(late(([c, p, draft]) => {
+        if (draft && draft.id) {
+          p = (p || []).filter((x) => x.id !== draft.id);
+          p.unshift(draft);
+          window.REDO_PREVIEW_ID = draft.id;
+        }
+        renderProjects(c, p);
+        if (draft && draft.id) {
+          const bar = el("div", { class: "preview-bar", role: "status" }, [el("b", { text: "Pregled nacrta" }), el("span", { text: " – ovaj projekt još ne vide posjetitelji.", "data-no-i18n": "" })]);
+          bar.setAttribute("data-no-i18n", "");
+          document.body.appendChild(bar);
+        }
+      })));
   }
   if (page === "about") jobs.push(api("page_content?select=data&key=eq.about").then(late((r) => renderAbout(r[0] && r[0].data))));
   if (page === "services") jobs.push(api("page_content?select=data&key=eq.services").then(late((r) => renderServices(r[0] && r[0].data))));

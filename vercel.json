@@ -35,6 +35,15 @@
           "value": "noindex, nofollow"
         }
       ]
+    },
+    {
+      "source": "/p/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -45,6 +54,10 @@
     {
       "source": "/s/:slug",
       "destination": "/share.html"
+    },
+    {
+      "source": "/p/:slug",
+      "destination": "/offer.html"
     },
     {
       "source": "/politika-privatnosti",

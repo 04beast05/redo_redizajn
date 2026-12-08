@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   var path = location.pathname;
-  if (/\/admin\//.test(path) || /^\/s\//.test(path) || /\/(upload|share|privacy)(\.html)?$/.test(path) || /politika-privatnosti/.test(path)) return;
+  if (/\/admin\//.test(path) || /^\/[sp]\//.test(path) || /\/(upload|share|offer|privacy)(\.html)?$/.test(path) || /politika-privatnosti/.test(path)) return;
   var cfg = window.REDO_CONFIG || {};
   if (!cfg.supabaseUrl || !cfg.supabaseKey) return;
   var ls = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
@@ -19,6 +19,7 @@
     if (qs === "1") sessionStorage.setItem("redo-preview", "1");
     if (qs === "0") sessionStorage.removeItem("redo-preview");
     preview = sessionStorage.getItem("redo-preview") === "1";
+    if (/^[0-9a-f-]{36}\.[0-9a-f]{16,64}$/i.test(qs || "")) preview = true;   // tajni link za pregled nacrta projekta
   } catch (e) {}
   if (preview) return;
 

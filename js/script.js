@@ -695,6 +695,7 @@
     if (!projectView) buildProjectView();
     const p = readProject(card);
     const pv = projectView;
+    try { document.dispatchEvent(new CustomEvent("redo:project", { detail: p.title || "" })); } catch (e) {}
     $(".pv-title", pv).textContent = p.title || "";
     $(".pv-meta", pv).textContent = [p.category, p.subtitle !== p.category ? p.subtitle : "", p.year, p.tag].filter(Boolean).join(" / ");
 

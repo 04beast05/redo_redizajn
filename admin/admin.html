@@ -26,6 +26,7 @@
       <label>Lozinka<input type="password" name="password" autocomplete="current-password" required></label>
       <button class="btn btn-primary" type="submit">Prijava</button>
       <p class="login-msg" id="login-msg" role="status"></p>
+      <button class="link login-magic" id="login-magic" type="button">Prvi put ovdje ili ne znaš lozinku? Pošalji mi link za prijavu</button>
     </form>
   </section>
 
@@ -42,21 +43,25 @@
       </div>
       <nav class="side-nav" id="side-nav" aria-label="Admin">
         <button data-tab="overview" class="nav-home">Pregled</button>
-        <p class="nav-group">Stranice</p>
+        <p class="nav-group">Klijenti</p>
+        <button data-tab="leads">Upiti <span class="nav-n" data-n="leads" hidden></span></button>
+        <button data-tab="offers">Ponude <span class="nav-n" data-n="offers" hidden></span></button>
+        <button data-tab="clients">Klijenti</button>
+        <button data-tab="shares">Za klijente <span class="nav-n" data-n="shares" hidden></span></button>
+        <button data-tab="files">Datoteke <span class="nav-n" data-n="files" hidden></span></button>
+        <p class="nav-group">Sadržaj stranice</p>
         <button data-tab="home">Naslovnica</button>
         <button data-tab="projects">Projekti</button>
         <button data-tab="categories">Kategorije</button>
         <button data-tab="about">About</button>
         <button data-tab="services">Services</button>
-        <p class="nav-group">Na svim stranicama</p>
         <button data-tab="footer">Footer</button>
-        <button data-tab="settings">Postavke</button>
+        <button data-tab="media">Mediji</button>
+        <p class="nav-group">Postavke</p>
+        <button data-tab="settings">Postavke stranice</button>
         <button data-tab="translations">Prijevodi</button>
-        <p class="nav-group">Pošta</p>
-        <button data-tab="messages">Poruke</button>
-        <button data-tab="briefs">Briefovi</button>
-        <button data-tab="files">Datoteke</button>
-        <button data-tab="shares">Za klijente</button>
+        <button data-tab="stats">Statistika</button>
+        <button data-tab="system">Sustav</button>
       </nav>
       <div class="side-bottom">
         <button class="site-pill" id="site-pill" type="button" hidden>Stranica</button>
