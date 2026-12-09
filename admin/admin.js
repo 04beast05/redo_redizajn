@@ -506,7 +506,7 @@
     autoFn = null;
     current = tab;
     document.body.dataset.tab = tab;
-    history.replaceState(null, "", "#" + tab);
+    history.replaceState(null, "", location.pathname + location.search + "#" + tab);
     document.querySelectorAll("#side-nav button").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === tab));
     view.textContent = "";
     view.appendChild(h("p", { class: "empty", text: "Učitavanje…" }));
