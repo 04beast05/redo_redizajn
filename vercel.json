@@ -10,7 +10,7 @@
       ]
     },
     {
-      "source": "/admin/(.*)",
+      "source": "/admin(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -48,6 +48,10 @@
   ],
   "rewrites": [
     {
+      "source": "/admin",
+      "destination": "/admin/admin.html"
+    },
+    {
       "source": "/upload",
       "destination": "/upload.html"
     },
@@ -62,6 +66,18 @@
     {
       "source": "/politika-privatnosti",
       "destination": "/privacy.html"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/admin/",
+      "destination": "/admin",
+      "permanent": false
+    },
+    {
+      "source": "/admin/admin.html",
+      "destination": "/admin",
+      "permanent": false
     }
   ]
 }
